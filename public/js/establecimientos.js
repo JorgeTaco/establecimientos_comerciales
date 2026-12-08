@@ -1,4 +1,16 @@
-/* Directorio, filtros, fichas y mapa del piloto. */
+/*
+ * Pantalla del directorio de establecimientos.
+ *
+ * Responsabilidades:
+ *   1. Pedir los datos a DatosEstablecimientos (capa de datos aparte).
+ *   2. Pintar tarjetas con acción "Ver ficha".
+ *   3. Filtrar por texto, tipo, parroquia, estado y ubicación; ordenar.
+ *   4. Abrir la ficha en un panel lateral con los datos del contrato.
+ *   5. Mostrar el mapa con los comercios que tienen coordenadas o, si no hay
+ *      clave, una lista clara sin romper la página.
+ *
+ * No duplica lógica del backend: solo presenta lo que devuelve la API.
+ */
 (function () {
     'use strict';
 
@@ -8,9 +20,12 @@
     var POR_PAGINA = 24;
 
     var dom = {
-        filtrosActivos: document.getElementById('filtros-activos'),
+        origen: document.getElementById('origen-datos'),
+        resumenTotal: document.getElementById('resumen-total'),
+        resumenReciben: document.getElementById('resumen-reciben'),
+        resumenConfirmar: document.getElementById('resumen-confirmar'),
+        resumenUbicados: document.getElementById('resumen-ubicados'),
         buscar: document.getElementById('buscar'),
-        formBusqueda: document.getElementById('form-busqueda'),
         tipo: document.getElementById('filtro-tipo'),
         parroquia: document.getElementById('filtro-parroquia'),
         categoria: document.getElementById('filtro-categoria'),
@@ -21,19 +36,14 @@
         ubicados: document.getElementById('filtro-ubicados'),
         chips: document.querySelectorAll('.chip[data-estado]'),
         limpiar: document.getElementById('limpiar'),
-        quitarFiltros: document.getElementById('quitar-filtros'),
         orden: document.getElementById('orden'),
         contador: document.getElementById('contador'),
         contadorLinea: document.getElementById('contador-linea'),
         listado: document.getElementById('listado'),
         mas: document.getElementById('mas'),
-        listadoAviso: document.getElementById('listado-aviso'),
         carga: document.getElementById('estado-carga'),
         vacio: document.getElementById('estado-vacio'),
         error: document.getElementById('estado-error'),
-        errorTexto: document.getElementById('estado-error-texto'),
-        reintentar: document.getElementById('reintentar'),
-        directorioVacio: document.getElementById('directorio-vacio'),
         botonLista: document.getElementById('boton-lista'),
         botonMapa: document.getElementById('boton-mapa'),
         vistaLista: document.getElementById('vista-lista'),
@@ -44,7 +54,6 @@
         mapaAvisoTexto: document.getElementById('mapa-aviso-texto'),
         mapaUbicados: document.getElementById('mapa-ubicados'),
         mapaNota: document.getElementById('mapa-nota'),
-        reintentarUbicaciones: document.getElementById('reintentar-ubicaciones'),
         ficha: document.getElementById('ficha'),
         fichaFondo: document.getElementById('ficha-fondo'),
         fichaCerrar: document.getElementById('ficha-cerrar'),
@@ -56,11 +65,7 @@
     };
 
     var estado = {
-        totalDirectorio: 0,
-        totalCoincidencias: 0,
-        totalReciben: 0,
-        busqueda: null,
-        siguienteCursor: undefined,
+        todos: [],
         visibles: [],
         filtros: { texto: '', tipo: '', parroquia: '', categoria: '', estado: '', interes: '', soloUbicados: false, cerca: null },
         orden: 'nombre',
@@ -73,7 +78,8 @@
         mapaIntentado: false,
         mapaError: null,
         consulta: 0,
-        temporizadorBusqueda: null,
+        origen: null,
+        origenVisible: null,
         fichaAbierta: null,
         focoPrevio: null
     };
@@ -89,6 +95,14 @@
             nodo.textContent = contenido;
         }
         return nodo;
+    }
+
+    /** Minúsculas y sin tildes, para que "Tanicuchi" encuentre "Tanicuchí". */
+    function plegar(texto) {
+        return String(texto || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
     }
 
     function coordinar(valor) {
@@ -125,72 +139,45 @@
 
     function iniciar() {
         if (!datosApi) {
-            mostrarError('No pudimos abrir el directorio. Recarga esta página.');
-            ocultar(dom.reintentar);
+            mostrarError('No se cargó la capa de datos del listado.');
             return;
         }
 
-        leerPreferencias();
+        pintarEsqueletos();
         conectarEventos();
         marcarChipActivo();
-        activarVista(estado.vista);
-        aplicarFiltros();
-    }
+        fetch(config.categorias, { headers: { Accept: 'application/json' } })
+            .then(function (respuesta) {
+                if (!respuesta.ok) throw new Error('Categorías no disponibles');
+                return respuesta.json();
+            })
+            .then(function (datos) {
+                datos.categorias.forEach(function (categoria) {
+                    dom.categoria.append(opcion(String(categoria.id), categoria.nombre));
+                });
+            })
+            .catch(function () { dom.categoria.disabled = true; });
 
-    function leerPreferencias() {
-        var parametros = new URLSearchParams(window.location.search);
-        var filtros = estado.filtros;
-        filtros.texto = (parametros.get('q') || '').slice(0, dom.buscar.maxLength);
-        filtros.tipo = (parametros.get('tipo') || '').slice(0, 80);
-        filtros.parroquia = (parametros.get('parroquia') || '').slice(0, 255);
-        var categoria = parametros.get('categoria_id') || '';
-        filtros.categoria = /^[1-9][0-9]{0,14}$/.test(categoria) ? categoria : '';
-        var recepcion = parametros.get('recepcionProveedores');
-        filtros.estado = Array.from(dom.chips).some(chip => chip.dataset.estado === recepcion) ? recepcion : '';
-        filtros.soloUbicados = parametros.get('ubicados') === '1';
-        if (dom.interes && ['0', '1'].includes(parametros.get('interes_declarado'))) {
-            dom.interes.value = filtros.interes = parametros.get('interes_declarado');
-        }
-        // Las coordenadas permanecen en el historial de esta pestaña.
-        filtros.cerca = window.history.state?.directorioCerca ?? null;
-        if (filtros.cerca) {
-            Object.entries(filtros.cerca).forEach(function ([campo, valor]) {
-                dom.buscarCerca.elements[campo].value = valor;
+        // Intenta la API y, si aún no tiene datos, cae al JSON ficticio.
+        var cargarListado = datosApi.cargarConRespaldo || function (api, ejemplo, filtros) {
+            return datosApi.cargar(ejemplo).then(function (lista) {
+                return { lista: lista, origen: 'ejemplo', detalle: '' };
             });
-            dom.ubicacionAviso.textContent = 'Búsqueda por radio activada.';
-        }
-        dom.buscar.value = filtros.texto;
-        dom.ubicados.checked = filtros.soloUbicados;
-        dom.orden.value = parametros.get('orden') || 'nombre';
-        dom.orden.value = estado.orden = dom.orden.value || 'nombre';
-        estado.vista = parametros.get('vista') === 'mapa' ? 'mapa' : 'lista';
-    }
-
-    function guardarPreferencias() {
-        var f = estado.filtros;
-        var url = new URL(window.location.href);
-        var parametros = {
-            q: f.texto.trim(),
-            tipo: f.tipo,
-            parroquia: f.parroquia,
-            categoria_id: f.categoria,
-            recepcionProveedores: f.estado,
-            interes_declarado: f.interes,
-            ubicados: f.soloUbicados ? '1' : '',
-            orden: estado.orden === 'nombre' ? '' : estado.orden,
-            vista: estado.vista === 'mapa' ? 'mapa' : ''
         };
-        Object.entries(parametros).forEach(function ([nombre, valor]) {
-            if (valor) url.searchParams.set(nombre, valor);
-            else url.searchParams.delete(nombre);
-        });
-        ['latitud', 'longitud', 'distancia_km'].forEach(nombre => url.searchParams.delete(nombre));
-        window.history.replaceState({ ...window.history.state, directorioCerca: f.cerca }, '', url);
 
-        var activos = [f.tipo, f.parroquia, f.categoria, f.interes, f.soloUbicados, f.cerca].filter(Boolean).length;
-        dom.filtrosActivos.textContent = activos ? '(' + activos + ')' : '';
-        dom.filtrosActivos.hidden = !activos;
-        dom.limpiar.hidden = !hayFiltros() && estado.orden === 'nombre';
+        cargarListado(config.api, config.datos, {})
+            .then(function (resultado) {
+                mostrarOrigen(resultado);
+                estado.origen = resultado.origen;
+                estado.todos = resultado.lista;
+                llenarSelectores(resultado.lista);
+                actualizarResumen(resultado.lista);
+                aplicarFiltros();
+                ocultar(dom.carga);
+            })
+            .catch(function (error) {
+                mostrarError('No se pudieron cargar los establecimientos. ' + error.message);
+            });
     }
 
     /** Convierte los filtros de la pantalla en los parámetros que espera la API. */
@@ -211,9 +198,6 @@
         if (f.cerca) {
             Object.assign(api, f.cerca);
         }
-        if (f.soloUbicados) {
-            api.ubicados = 1;
-        }
         if (f.estado) {
             api.recepcionProveedores = f.estado;
         }
@@ -223,58 +207,84 @@
         return api;
     }
 
-    async function recargarConFiltros() {
+    /** Carga de nuevo los datos cuando cambian los filtros o el texto de búsqueda. */
+    function recargarConFiltros() {
         var consulta = ++estado.consulta;
-        var filtros = filtrosParaApi(estado.filtros);
-        var limite = estado.orden === 'nombre' && !estado.filtros.cerca ? POR_PAGINA : undefined;
-
         mostrar(dom.carga);
-        dom.mas.disabled = true;
         ocultar(dom.error);
         ocultar(dom.vacio);
-        ocultar(dom.directorioVacio);
 
-        try {
-            var respuesta = await datosApi.buscar(config.api, { ...filtros, limite, facetas: 1 });
-            if (consulta !== estado.consulta) return;
+        var apiFiltros = filtrosParaApi(estado.filtros);
 
-            estado.totalDirectorio = respuesta.totalDirectorio;
-            estado.totalCoincidencias = respuesta.totalCoincidencias;
-            estado.totalReciben = respuesta.totalReciben;
-            estado.siguienteCursor = respuesta.siguienteCursor;
-            estado.busqueda = { filtros, limite, ubicaciones: null, cargandoUbicaciones: false };
-            estado.visibles = respuesta.establecimientos;
-            dom.listadoAviso.textContent = '';
-            dom.mas.disabled = false;
-            actualizarFacetas(respuesta.facetas);
-            if (estado.siguienteCursor === undefined) ordenarVisibles();
-            estado.pagina = 1;
-            pintarListado();
-            actualizarContadores();
-            actualizarPaneles();
-            dom.directorioVacio.hidden = estado.totalDirectorio !== 0;
-            dom.vacio.hidden = estado.totalDirectorio === 0 || estado.totalCoincidencias !== 0;
-            dom.quitarFiltros.hidden = !hayFiltrosDeResultado();
-        } catch (error) {
-            if (consulta !== estado.consulta) return;
-            estado.visibles = [];
-            estado.totalCoincidencias = 0;
-            estado.siguienteCursor = undefined;
-            estado.busqueda = null;
-            pintarListado();
-            dom.contador.textContent = '';
-            dom.contadorLinea.textContent = '';
-            actualizarPaneles();
-            mostrarError(error.status === 422
-                ? 'Revisa los filtros de búsqueda y vuelve a intentar.'
-                : 'No pudimos cargar el directorio. Vuelve a intentar.');
-        } finally {
-            if (consulta === estado.consulta) ocultar(dom.carga);
+        var carga = estado.origen === 'ejemplo'
+            ? Promise.resolve({ lista: estado.todos, origen: 'ejemplo', detalle: '' })
+            : datosApi.cargarConRespaldo(config.api, config.datos, apiFiltros);
+        carga
+            .then(function (resultado) {
+                if (consulta !== estado.consulta) {
+                    return;
+                }
+                mostrarOrigen(resultado);
+
+                var lista = resultado.origen === 'ejemplo' ? resultado.lista.filter(function (item) {
+                    var texto = plegar([item.nombre, item.parroquia, item.sector, item.direccion].join(' '));
+                    return (!apiFiltros.q || texto.includes(plegar(apiFiltros.q))) &&
+                        !apiFiltros.categoria_id && !apiFiltros.distancia_km &&
+                        (!apiFiltros.tipo || item.tipo === apiFiltros.tipo) &&
+                        (!apiFiltros.parroquia || item.parroquia === apiFiltros.parroquia) &&
+                        (!apiFiltros.recepcionProveedores || item.estadoClave === apiFiltros.recepcionProveedores) &&
+                        (!apiFiltros.interes_declarado || item.interesDeclarado === (apiFiltros.interes_declarado === '1'));
+                }) : resultado.lista;
+                if (estado.filtros.soloUbicados) {
+                    lista = lista.filter(function (item) {
+                        return item.tieneUbicacion;
+                    });
+                }
+
+                estado.origenVisible = resultado.origen;
+                estado.visibles = lista;
+                ordenarVisibles();
+                estado.pagina = 1;
+                pintarListado();
+                actualizarContadores();
+                dom.limpiar.hidden = !hayFiltros();
+                actualizarVistaMapa();
+                ocultar(dom.carga);
+            })
+            .catch(function (error) {
+                if (consulta !== estado.consulta) {
+                    return;
+                }
+                ocultar(dom.carga);
+                mostrarError('No se pudieron cargar los establecimientos. ' + error.message);
+            });
+    }
+
+    /** Aviso visible cuando la pantalla no está leyendo la API real. */
+    function mostrarOrigen(resultado) {
+        if (!dom.origen) {
+            return;
         }
+
+        if (resultado.origen === 'api') {
+            ocultar(dom.origen);
+            return;
+        }
+
+        if (resultado.detalle) {
+            // El detalle técnico va a la consola, no a la pantalla.
+            window.console.warn('Respaldo de datos:', resultado.detalle);
+        }
+
+        dom.origen.textContent =
+            'Vista previa con ' + resultado.lista.length + ' comercios de ejemplo (ficticios). ' +
+            'La API todavía no tiene comercios cargados.';
+        mostrar(dom.origen);
     }
 
     function mostrarError(mensaje) {
-        dom.errorTexto.textContent = mensaje;
+        ocultar(dom.carga);
+        dom.error.textContent = mensaje;
         mostrar(dom.error);
     }
 
@@ -292,62 +302,54 @@
 
     // -------------------------------------------------------------- filtros/UI
 
-    function actualizarFacetas(facetas) {
-        var filtros = estado.filtros;
-        var tipoEtiqueta = opcion => datosApi.etiquetaTipo(opcion.valor);
-        var interesEtiqueta = opcion => opcion.valor === '1' ? 'Sí' : 'No';
+    function llenarSelectores(lista) {
+        var tipos = {};
+        var parroquias = {};
 
-        mostrarOpciones(dom.tipo, facetas.tipo, filtros.tipo, tipoEtiqueta, tipoEtiqueta({ valor: filtros.tipo }));
-        mostrarOpciones(dom.parroquia, facetas.parroquia, filtros.parroquia, opcion => opcion.valor, filtros.parroquia);
-        mostrarOpciones(dom.categoria, facetas.categoria_id, filtros.categoria, opcion => opcion.nombre, 'Categoría seleccionada');
-        if (dom.interes) {
-            mostrarOpciones(dom.interes, facetas.interes_declarado, filtros.interes, interesEtiqueta, interesEtiqueta({ valor: filtros.interes }));
-        }
-
-        var recepcion = new Map(facetas.recepcionProveedores.map(opcion => [opcion.valor, opcion.cantidad]));
-        dom.chips.forEach(function (chip) {
-            var valor = chip.dataset.estado;
-            if (!valor) return;
-            var activo = valor === filtros.estado;
-            var cantidad = recepcion.get(valor) ?? (activo ? estado.totalCoincidencias : 0);
-            chip.hidden = !activo && !cantidad;
-            chip.querySelector('[data-cantidad]').textContent = ' (' + cantidad + ')';
+        lista.forEach(function (item) {
+            if (item.tipo) {
+                tipos[item.tipo] = item.tipoEtiqueta;
+            }
+            if (item.parroquia) {
+                parroquias[item.parroquia] = true;
+            }
         });
+
+        Object.keys(tipos)
+            .sort(function (a, b) {
+                return tipos[a].localeCompare(tipos[b], 'es');
+            })
+            .forEach(function (valor) {
+                dom.tipo.appendChild(opcion(valor, tipos[valor]));
+            });
+
+        Object.keys(parroquias)
+            .sort(function (a, b) {
+                return a.localeCompare(b, 'es');
+            })
+            .forEach(function (valor) {
+                dom.parroquia.appendChild(opcion(valor, valor));
+            });
     }
 
-    function mostrarOpciones(selector, opciones, seleccion, etiqueta, alternativa) {
-        var entradas = opciones.map(opcion => ({
-            valor: opcion.valor,
-            nombre: etiqueta(opcion),
-            cantidad: opcion.cantidad
-        })).filter(opcion => opcion.cantidad > 0 || opcion.valor === seleccion);
-
-        if (seleccion && !entradas.some(opcion => opcion.valor === seleccion)) {
-            entradas.push({ valor: seleccion, nombre: alternativa, cantidad: estado.totalCoincidencias });
-        }
-
-        selector.length = 1;
-        entradas.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).forEach(function (opcion) {
-            selector.add(new Option(opcion.nombre + ' (' + opcion.cantidad + ')', opcion.valor));
-        });
-        selector.value = seleccion;
-        selector.disabled = entradas.length === 0;
+    function opcion(valor, etiqueta) {
+        var nodo = document.createElement('option');
+        nodo.value = valor;
+        nodo.textContent = etiqueta;
+        return nodo;
     }
 
     function conectarEventos() {
-        dom.buscar.addEventListener('input', function () {
-            estado.filtros.texto = dom.buscar.value.slice(0, dom.buscar.maxLength);
-            estado.consulta += 1;
-            window.clearTimeout(estado.temporizadorBusqueda);
-            estado.temporizadorBusqueda = window.setTimeout(aplicarFiltros, 180);
-        });
+        var temporizador = null;
 
-        dom.formBusqueda.addEventListener('submit', function (evento) {
-            evento.preventDefault();
-            aplicarFiltros();
+        dom.buscar.addEventListener('input', function (evento) {
+            var valor = evento.target.value;
+            window.clearTimeout(temporizador);
+            temporizador = window.setTimeout(function () {
+                estado.filtros.texto = valor;
+                aplicarFiltros();
+            }, 180);
         });
-
-        dom.reintentar.addEventListener('click', aplicarFiltros);
 
         dom.tipo.addEventListener('change', function (evento) {
             estado.filtros.tipo = evento.target.value;
@@ -409,33 +411,27 @@
             });
         });
 
-        dom.limpiar.addEventListener('click', () => limpiarFiltros(false));
-        dom.quitarFiltros.addEventListener('click', () => limpiarFiltros(true));
+        dom.limpiar.addEventListener('click', limpiarFiltros);
 
-        dom.mas.addEventListener('click', cargarMas);
-        dom.reintentarUbicaciones.addEventListener('click', cargarUbicaciones);
+        dom.mas.addEventListener('click', function () {
+            estado.pagina += 1;
+            pintarListado();
+        });
 
-        [dom.botonLista, dom.botonMapa].forEach(function (boton, indice) {
-            boton.addEventListener('click', function () {
-                activarVista(indice === 0 ? 'lista' : 'mapa');
-                guardarPreferencias();
-            });
-            boton.addEventListener('keydown', function (evento) {
-                var destinos = { ArrowLeft: 1 - indice, ArrowRight: 1 - indice, Home: 0, End: 1 };
-                if (!Object.hasOwn(destinos, evento.key)) return;
-                evento.preventDefault();
-                var destino = [dom.botonLista, dom.botonMapa][destinos[evento.key]];
-                destino.click();
-                destino.focus();
-            });
+        dom.botonLista.addEventListener('click', function () {
+            activarVista('lista');
+        });
+
+        dom.botonMapa.addEventListener('click', function () {
+            activarVista('mapa');
         });
         dom.cargarMapa.addEventListener('click', function () {
-            if (estado.mapaIntentado || !estado.busqueda?.ubicaciones?.length) {
+            if (estado.mapaIntentado || !estado.visibles.some(function (item) { return item.tieneUbicacion; })) {
                 return;
             }
             estado.mapaIntentado = true;
             actualizarVistaMapa();
-            iniciarMapa();
+            iniciarMapa(estado.visibles);
         });
 
         // Ficha: cerrar con el botón, el fondo o Escape.
@@ -453,18 +449,15 @@
         });
     }
 
-    function limpiarFiltros(conservarBusqueda) {
-        var texto = conservarBusqueda ? estado.filtros.texto : '';
-        estado.filtros = { texto: texto, tipo: '', parroquia: '', categoria: '', estado: '', interes: '', soloUbicados: false, cerca: null };
-        dom.buscar.value = texto;
+    function limpiarFiltros() {
+        estado.filtros = { texto: '', tipo: '', parroquia: '', categoria: '', estado: '', interes: '', soloUbicados: false, cerca: null };
+        dom.buscar.value = '';
         dom.tipo.value = '';
         dom.parroquia.value = '';
         dom.categoria.value = '';
         dom.buscarCerca.reset();
         dom.ubicacionAviso.textContent = '';
-        if (!conservarBusqueda || estado.orden === 'distancia') {
-            dom.orden.value = estado.orden = 'nombre';
-        }
+        dom.orden.value = estado.orden = 'nombre';
         dom.ubicados.checked = false;
         if (dom.interes) {
             dom.interes.value = '';
@@ -483,17 +476,12 @@
     }
 
     function hayFiltros() {
-        return Boolean(estado.filtros.texto.trim()) || hayFiltrosDeResultado();
-    }
-
-    function hayFiltrosDeResultado() {
         var f = estado.filtros;
-        return Boolean(f.tipo || f.parroquia || f.categoria || f.estado || f.interes || f.soloUbicados || f.cerca);
+        return Boolean(f.texto.trim() || f.tipo || f.parroquia || f.categoria || f.estado || f.interes || f.soloUbicados || f.cerca);
     }
 
     function aplicarFiltros() {
-        window.clearTimeout(estado.temporizadorBusqueda);
-        guardarPreferencias();
+        estado.pagina = 1;
         recargarConFiltros();
     }
 
@@ -532,53 +520,73 @@
         });
     }
 
+    function actualizarResumen(lista) {
+        dom.resumenTotal.textContent = lista.length;
+        dom.resumenReciben.textContent = lista.filter(function (item) {
+            return item.estadoClave === 'recibe_propuestas';
+        }).length;
+        dom.resumenConfirmar.textContent = lista.filter(function (item) {
+            return item.estadoClave === 'por_confirmar';
+        }).length;
+        dom.resumenUbicados.textContent = lista.filter(function (item) {
+            return item.tieneUbicacion;
+        }).length;
+    }
+
     function actualizarContadores() {
-        var total = estado.totalDirectorio;
-        var visibles = estado.totalCoincidencias;
+        var total = estado.todos.length;
+        var visibles = estado.visibles.length;
+        var reciben = estado.visibles.filter(function (item) {
+            return item.estadoClave === 'recibe_propuestas';
+        }).length;
+
         dom.contador.textContent = visibles === total
             ? '(' + total + ')'
             : '(' + visibles + ' de ' + total + ')';
-        if (!visibles) {
-            dom.contadorLinea.textContent = '';
-            return;
+
+        if (visibles === 0) {
+            dom.contadorLinea.textContent = 'Sin resultados con estos filtros';
+        } else if (visibles === total) {
+            dom.contadorLinea.textContent =
+                total + (total === 1 ? ' comercio' : ' comercios') +
+                ' · ' + reciben + (reciben === 1 ? ' recibe propuestas' : ' reciben propuestas');
+        } else {
+            dom.contadorLinea.textContent =
+                'Mostrando ' + visibles + ' de ' + total + ' · ' +
+                reciben + (reciben === 1 ? ' recibe propuestas' : ' reciben propuestas');
         }
-        var reciben = estado.totalReciben;
-        dom.contadorLinea.textContent = reciben + (reciben === 1 ? ' recibe propuestas' : ' reciben propuestas');
+
+        dom.vacio.hidden = visibles !== 0;
+    }
+
+    // ------------------------------------------------------------------ esqueleto
+
+    function pintarEsqueletos() {
+        dom.listado.textContent = '';
+
+        for (var i = 0; i < 6; i += 1) {
+            var li = crear('li', 'esqueleto');
+            li.appendChild(crear('div', 'esqueleto__linea esqueleto__linea--titulo'));
+            li.appendChild(crear('div', 'esqueleto__linea esqueleto__linea--media'));
+            li.appendChild(crear('div', 'esqueleto__linea esqueleto__linea--corta'));
+            dom.listado.appendChild(li);
+        }
     }
 
     // ------------------------------------------------------------------- tarjetas
 
-    async function cargarMas() {
-        if (estado.siguienteCursor === undefined) {
-            estado.pagina += 1;
-            pintarListado();
-            return;
-        }
-
-        var consulta = estado.consulta;
-        var { filtros, limite } = estado.busqueda;
-        dom.mas.disabled = true;
-        dom.listadoAviso.textContent = '';
-        try {
-            var pagina = await datosApi.buscar(config.api, { ...filtros, limite, cursor: estado.siguienteCursor });
-            if (consulta !== estado.consulta) return;
-            estado.siguienteCursor = pagina.siguienteCursor;
-            estado.visibles.push(...pagina.establecimientos);
-            pintarListado();
-        } catch {
-            if (consulta === estado.consulta) dom.listadoAviso.textContent = 'No se pudo cargar la siguiente página. Vuelve a intentar.';
-        } finally {
-            if (consulta === estado.consulta) dom.mas.disabled = false;
-        }
-    }
-
     function pintarListado() {
-        var paginada = estado.siguienteCursor !== undefined;
-        var visibles = paginada ? estado.visibles : estado.visibles.slice(0, estado.pagina * POR_PAGINA);
+        dom.listado.textContent = '';
 
-        dom.listado.replaceChildren(...visibles.map(tarjeta));
-        dom.mas.hidden = paginada ? !estado.siguienteCursor : estado.visibles.length <= visibles.length;
-        dom.mas.textContent = 'Mostrar más comercios';
+        var limite = estado.pagina * POR_PAGINA;
+        var visibles = estado.visibles.slice(0, limite);
+
+        visibles.forEach(function (item) {
+            dom.listado.appendChild(tarjeta(item));
+        });
+
+        dom.mas.hidden = estado.visibles.length <= limite;
+        dom.mas.textContent = 'Mostrar más comercios (' + Math.max(estado.visibles.length - limite, 0) + ')';
     }
 
     function tarjeta(item) {
@@ -655,6 +663,8 @@
 
     function activarVista(vista) {
         estado.vista = vista;
+        dom.vistaLista.hidden = vista !== 'lista';
+        dom.vistaMapa.hidden = vista !== 'mapa';
 
         [dom.botonLista, dom.botonMapa].forEach(function (boton, indice) {
             var activo = (indice === 0) === (vista === 'lista');
@@ -663,70 +673,41 @@
             boton.tabIndex = activo ? 0 : -1;
         });
 
-        actualizarPaneles();
-    }
-
-    function actualizarPaneles() {
-        var hayResultados = estado.totalCoincidencias > 0;
-        dom.vistaLista.hidden = !hayResultados || estado.vista !== 'lista';
-        dom.vistaMapa.hidden = !hayResultados || estado.vista !== 'mapa';
-        if (!dom.vistaMapa.hidden) actualizarVistaMapa();
-    }
-
-    async function cargarUbicaciones() {
-        var busqueda = estado.busqueda;
-        if (!busqueda || busqueda.cargandoUbicaciones) return;
-
-        busqueda.cargandoUbicaciones = true;
-        ocultar(dom.reintentarUbicaciones);
-        ocultar(dom.cargarMapa);
-        ocultar(dom.mapa);
-        mostrar(dom.mapaAviso);
-        dom.mapaNota.textContent = '';
-        dom.mapaUbicados.replaceChildren();
-        dom.mapaAvisoTexto.textContent = 'Cargando ubicaciones…';
-
-        try {
-            var respuesta = await datosApi.buscar(config.api, { ...busqueda.filtros, modo: 'mapa' });
-            if (estado.busqueda !== busqueda) return;
-            busqueda.ubicaciones = respuesta.establecimientos;
-            actualizarVistaMapa();
-        } catch {
-            if (estado.busqueda !== busqueda) return;
-            dom.mapaAvisoTexto.textContent = 'No se pudieron cargar las ubicaciones.';
-            mostrar(dom.reintentarUbicaciones);
-        } finally {
-            busqueda.cargandoUbicaciones = false;
-        }
+        actualizarVistaMapa();
     }
 
     function actualizarVistaMapa() {
-        if (estado.vista !== 'mapa' || dom.vistaMapa.hidden) return;
-
-        var lista = estado.busqueda.ubicaciones;
-        if (lista === null) {
-            cargarUbicaciones();
+        if (estado.vista !== 'mapa') {
             return;
         }
-        ocultar(dom.reintentarUbicaciones);
-        dom.cargarMapa.hidden = estado.mapaIntentado || !config.googleMapsKey || !lista.length;
-        actualizarNotaMapa(lista);
-        if (estado.mapaListo && lista.length) {
+
+        var ubicados = estado.visibles.some(function (item) { return item.tieneUbicacion; });
+        dom.cargarMapa.hidden = estado.mapaIntentado || !config.googleMapsKey || !ubicados;
+        actualizarNotaMapa(estado.visibles);
+        if (estado.mapaListo && ubicados) {
             ocultar(dom.mapaAviso);
             mostrar(dom.mapa);
-            actualizarMarcadores(lista);
+            actualizarMarcadores(estado.visibles);
         } else {
-            renderAvisoMapa(lista, estado.mapaError ||
+            renderAvisoMapa(estado.visibles, estado.mapaError ||
                 (!config.googleMapsKey ? 'sin-clave' : (estado.mapaIntentado ? 'cargando' : 'manual')));
         }
     }
 
-    function iniciarMapa() {
+    function iniciarMapa(lista) {
+        actualizarNotaMapa(lista);
+
+        if (!config.googleMapsKey) {
+            estado.mapaError = 'sin-clave';
+            renderAvisoMapa(lista, 'sin-clave');
+            return;
+        }
+
         // Google llama a esta función cuando la clave no está autorizada.
         window.gm_authFailure = function () {
             estado.mapaListo = false;
             estado.mapaError = 'auth';
-            actualizarVistaMapa();
+            renderAvisoMapa(estado.visibles, 'auth');
         };
 
         cargarGoogleMaps()
@@ -738,7 +719,7 @@
             })
             .catch(function () {
                 estado.mapaError = estado.mapaError || 'fallo';
-                actualizarVistaMapa();
+                renderAvisoMapa(estado.visibles, estado.mapaError);
             });
     }
 
@@ -784,13 +765,6 @@
             fila.appendChild(
                 crear('span', 'mapa__fila-parroquia', item.parroquia || 'Sin parroquia')
             );
-            var acciones = crear('div', 'mapa__fila-acciones');
-            var ficha = crear('button', 'boton boton--secundario', 'Ver ficha');
-            ficha.type = 'button';
-            ficha.setAttribute('aria-label', 'Ver ficha de ' + item.nombre);
-            ficha.addEventListener('click', () => abrirFicha(item, ficha));
-            acciones.append(ficha, enlaceComoLlegar(item, 'boton boton--secundario'));
-            fila.append(acciones);
             dom.mapaUbicados.appendChild(fila);
         });
 
@@ -805,10 +779,10 @@
         var ubicados = lista.filter(function (item) {
             return item.tieneUbicacion;
         });
-        var pendientes = Math.max(0, estado.totalCoincidencias - ubicados.length);
+        var pendientes = lista.length - ubicados.length;
 
         dom.mapaNota.textContent =
-            ubicados.length + ' de ' + estado.totalCoincidencias + ' con coordenadas' +
+            ubicados.length + ' de ' + lista.length + ' con coordenadas' +
             (pendientes
                 ? ' · ' + pendientes + (pendientes === 1 ? ' pendiente' : ' pendientes') + ' de ubicar'
                 : '');
@@ -900,13 +874,13 @@
     }
 
     function crearMarcador(posicion, item) {
-        var contenido = crear('div', 'mapa__ficha-marcador');
-        var identificacion = [item.tipoEtiqueta, item.parroquia].filter(Boolean).join(' · ');
-        var acciones = crear('div', 'mapa__fila-acciones');
-        acciones.append(enlaceFichaCompleta(item, '', 'Ver ficha'), enlaceComoLlegar(item));
-        contenido.append(crear('strong', null, item.nombre), crear('p', null, identificacion),
-            crear('p', null, item.estadoEtiqueta), acciones);
-        var ventana = new window.google.maps.InfoWindow({ content: contenido });
+        var ventana = new window.google.maps.InfoWindow({
+            content:
+                '<strong>' + escapar(item.nombre) + '</strong><br>' +
+                escapar(item.tipoEtiqueta) +
+                (item.parroquia ? ' · ' + escapar(item.parroquia) : '') +
+                '<br>' + escapar(item.estadoEtiqueta)
+        });
 
         if (estado.marcadoresAvanzados) {
             var avanzado = new window.google.maps.marker.AdvancedMarkerElement({
@@ -929,6 +903,14 @@
         return clasico;
     }
 
+    function escapar(valor) {
+        return String(valor)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
     // --------------------------------------------------------------------- ficha
 
     function abrirFicha(item, origen) {
@@ -937,7 +919,7 @@
         }
 
         estado.focoPrevio = origen || document.activeElement;
-        estado.fichaAbierta = {};
+        estado.fichaAbierta = item.id || item.nombre;
 
         dom.fichaNombre.textContent = item.nombre;
         dom.fichaMeta.textContent = [item.tipoEtiqueta, item.parroquia].filter(Boolean).join(' · ');
@@ -952,17 +934,20 @@
         document.body.classList.add('sin-scroll');
         dom.fichaCerrar.focus();
 
-        var fichaAbierta = estado.fichaAbierta;
-        datosApi.cargarFicha(config.apiBase, item).then(function (ficha) {
-            if (estado.fichaAbierta === fichaAbierta) pintarFicha(ficha);
-        }).catch(function () {
-            if (estado.fichaAbierta !== fichaAbierta) return;
-            dom.fichaCuerpo.textContent = 'No pudimos cargar los detalles del comercio.';
-            pintarAccionesFicha(item);
+        var pedirFicha = datosApi.cargarFicha || function (api, registro) {
+            return Promise.resolve({ ficha: registro, origen: 'ejemplo' });
+        };
+
+        var vieneDeLaApi = estado.origenVisible === 'api';
+        pedirFicha(config.apiBase, item, !vieneDeLaApi).then(function (resultado) {
+            if (estado.fichaAbierta !== (item.id || item.nombre)) {
+                return;
+            }
+            pintarFicha(resultado.ficha, vieneDeLaApi);
         });
     }
 
-    function pintarFicha(ficha) {
+    function pintarFicha(ficha, puedeAbrirFicha) {
         var detalle = ficha.detalle || {};
         dom.fichaCuerpo.textContent = '';
 
@@ -1059,35 +1044,31 @@
             dom.fichaCuerpo.appendChild(verificado);
         }
 
-        pintarAccionesFicha(ficha);
+        pintarAccionesFicha(ficha, puedeAbrirFicha);
     }
 
-    function enlaceFichaCompleta(ficha, clase, etiqueta) {
-        var enlace = crear('a', clase, etiqueta);
-        enlace.href = config.fichas + '/' + encodeURIComponent(ficha.id);
-        return enlace;
-    }
-
-    function enlaceComoLlegar(ficha, clase) {
-        var enlace = crear('a', clase, 'Cómo llegar');
-        enlace.href = ficha.detalle?.comoLlegarUrl ||
-            'https://www.google.com/maps/dir/?api=1&destination=' +
-            encodeURIComponent(ficha.latitud + ',' + ficha.longitud);
-        enlace.target = '_blank';
-        enlace.rel = 'noopener noreferrer';
-        return enlace;
-    }
-
-    function pintarAccionesFicha(ficha) {
+    function pintarAccionesFicha(ficha, puedeAbrirFicha) {
         var detalle = ficha.detalle || {};
         dom.fichaAcciones.textContent = '';
 
-        if (ficha.id) {
-            dom.fichaAcciones.appendChild(enlaceFichaCompleta(ficha, 'boton', 'Ver ficha completa'));
+        if (puedeAbrirFicha && ficha.id) {
+            var fichaCompleta = crear('a', 'boton', 'Ver ficha completa');
+            fichaCompleta.href = config.fichas + '/' + encodeURIComponent(ficha.id);
+            dom.fichaAcciones.appendChild(fichaCompleta);
         }
 
         if (ficha.tieneUbicacion) {
-            dom.fichaAcciones.appendChild(enlaceComoLlegar(ficha, 'boton'));
+            var enlace = document.createElement('a');
+            enlace.className = 'boton';
+            // La API ya entrega la URL armada; si no viene, se arma con las coordenadas.
+            enlace.href =
+                detalle.comoLlegarUrl ||
+                'https://www.google.com/maps/dir/?api=1&destination=' +
+                    encodeURIComponent(ficha.latitud + ',' + ficha.longitud);
+            enlace.target = '_blank';
+            enlace.rel = 'noopener noreferrer';
+            enlace.textContent = 'Cómo llegar';
+            dom.fichaAcciones.appendChild(enlace);
         } else if (detalle.direccion) {
             var buscar = document.createElement('a');
             buscar.className = 'boton';

@@ -7,20 +7,35 @@
     <meta name="description" content="Directorio de comercios del piloto de lácteos en Latacunga, Cotopaxi. Encuentra dónde ofrecer tus productos y revisa si reciben propuestas.">
     <meta name="theme-color" content="#1f6f4a">
     <link rel="stylesheet" href="{{ asset('css/establecimientos.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/navegacion.css') }}">
 </head>
-<body class="directorio">
-    <header class="cabecera cabecera--directorio cabecera--navegacion">
+<body>
+    <header class="cabecera">
         <div class="barra">
-            <x-navegacion />
+            <a class="marca" href="{{ url('/establecimientos') }}">
+                <span class="marca__icono" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" role="img" focusable="false">
+                        <path d="M16 3c-3.6 5.2-7 9.4-7 14a7 7 0 0 0 14 0c0-4.6-3.4-8.8-7-14Z" fill="currentColor"/>
+                        <path d="M12.6 17.5c.2 2.3 1.5 3.9 3.6 4.6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>
+                    </svg>
+                </span>
+                <span class="marca__texto">Establecimientos</span>
+            </a>
+            <p class="piloto">
+                <span class="piloto__punto" aria-hidden="true"></span>
+                Piloto lácteos · Cotopaxi
+            </p>
         </div>
-    </header>
+        <x-menu-cuenta />
 
-    <main class="contenido">
-        <section class="entrada-directorio" aria-labelledby="titulo-directorio">
+        <div class="heroe">
             <p class="heroe__contexto">Latacunga · Cotopaxi</p>
-            <h1 class="heroe__titulo" id="titulo-directorio">Encuentra comercios</h1>
-            <form class="buscador" id="form-busqueda" role="search" method="get" action="{{ route('establecimientos.index') }}">
+            <h1 class="heroe__titulo">Encuentra dónde vender tus productos</h1>
+            <p class="heroe__texto">
+                Directorio de tiendas, minimarkets y supermercados. Revisa la ficha de cada
+                comercio y confirma si recibe propuestas antes de contactarlo.
+            </p>
+
+            <div class="buscador">
                 <label class="visualmente-oculto" for="buscar">Buscar comercio</label>
                 <span class="buscador__icono" aria-hidden="true">
                     <svg viewBox="0 0 24 24" focusable="false">
@@ -31,54 +46,83 @@
                 <input
                     type="search"
                     id="buscar"
-                    name="q"
-                    maxlength="100"
-                    placeholder="Nombre, sector o dirección"
+                    name="buscar"
+                    placeholder="Buscar por nombre, parroquia o sector"
                     autocomplete="off"
                     enterkeyhint="search"
                 >
-                <button type="button" class="buscador__limpiar" id="limpiar" aria-label="Limpiar filtros" hidden>✕</button>
-            </form>
+                <button type="button" class="buscador__limpiar" id="limpiar" aria-label="Limpiar búsqueda y filtros" hidden>✕</button>
+            </div>
+
+            <dl class="resumen" id="resumen" aria-live="polite">
+                <div class="resumen__dato">
+                    <dt>Comercios</dt>
+                    <dd id="resumen-total">—</dd>
+                </div>
+                <div class="resumen__dato resumen__dato--positivo">
+                    <dt>Reciben propuestas</dt>
+                    <dd id="resumen-reciben">—</dd>
+                </div>
+                <div class="resumen__dato resumen__dato--pendiente">
+                    <dt>Por confirmar</dt>
+                    <dd id="resumen-confirmar">—</dd>
+                </div>
+                <div class="resumen__dato resumen__dato--neutro">
+                    <dt>Con ubicación</dt>
+                    <dd id="resumen-ubicados">—</dd>
+                </div>
+            </dl>
+        </div>
+
+        <div class="heroe__adorno" aria-hidden="true">
+            <svg viewBox="0 0 240 240" focusable="false">
+                <circle cx="120" cy="120" r="112" fill="var(--verde-claro)"/>
+                <path d="M120 44c-20 29-38 51-38 73a38 38 0 0 0 76 0c0-22-18-44-38-73Z" fill="var(--verde)"/>
+                <path d="M104 118c2 13 9 22 21 26" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".6"/>
+                <path d="M46 194c15-19 29-19 44 0s29 19 44 0 29-19 44 0" fill="none" stroke="var(--mantequilla)" stroke-width="8" stroke-linecap="round"/>
+                <circle cx="186" cy="62" r="9" fill="var(--mantequilla)"/>
+                <circle cx="58" cy="74" r="5" fill="var(--verde)" opacity=".45"/>
+            </svg>
+        </div>
+    </header>
+
+    <main class="contenido">
+        <section class="pasos" aria-labelledby="pasos-titulo">
+            <h2 class="visualmente-oculto" id="pasos-titulo">Cómo funciona</h2>
+            <ol class="pasos__lista">
+                <li class="paso">
+                    <span class="paso__numero" aria-hidden="true">1</span>
+                    <p class="paso__texto"><strong>Busca</strong> el comercio por parroquia o tipo.</p>
+                </li>
+                <li class="paso">
+                    <span class="paso__numero" aria-hidden="true">2</span>
+                    <p class="paso__texto"><strong>Abre su ficha</strong> y revisa refrigeración, pedido y horario.</p>
+                </li>
+                <li class="paso">
+                    <span class="paso__numero" aria-hidden="true">3</span>
+                    <p class="paso__texto"><strong>Contacta</strong> solo si recibe propuestas.</p>
+                </li>
+            </ol>
         </section>
 
-        <div class="controles-directorio">
+        <p class="mensaje mensaje--aviso" id="origen-datos" role="status" hidden></p>
+
+        <section class="panel-filtros" aria-labelledby="filtros-titulo">
+            <h2 class="visualmente-oculto" id="filtros-titulo">Buscar y filtrar</h2>
+
             <div class="chips" role="group" aria-label="Filtrar por recepción de propuestas">
                 <button type="button" class="chip chip--estado is-activo" data-estado="">Todos los estados</button>
                 <button type="button" class="chip chip--estado chip--positivo" data-estado="recibe_propuestas">
-                    <span class="chip__punto" aria-hidden="true"></span> <span>Recibe propuestas<span data-cantidad></span></span>
+                    <span class="chip__punto" aria-hidden="true"></span> Recibe propuestas
                 </button>
                 <button type="button" class="chip chip--estado chip--pendiente" data-estado="por_confirmar">
-                    <span class="chip__punto" aria-hidden="true"></span> <span>Por confirmar<span data-cantidad></span></span>
+                    <span class="chip__punto" aria-hidden="true"></span> Por confirmar
                 </button>
                 <button type="button" class="chip chip--estado chip--negativo" data-estado="no_recibe_por_ahora">
-                    <span class="chip__punto" aria-hidden="true"></span> <span>No recibe por ahora<span data-cantidad></span></span>
+                    <span class="chip__punto" aria-hidden="true"></span> No recibe por ahora
                 </button>
             </div>
 
-            <div class="barra-listado__acciones">
-                <div class="vista-toggle" role="tablist" aria-label="Vista del directorio">
-                    <button type="button" class="vista-toggle__boton is-activo" id="boton-lista" role="tab" aria-selected="true" aria-controls="vista-lista" tabindex="0">
-                        <span aria-hidden="true">☰</span> Lista
-                    </button>
-                    <button type="button" class="vista-toggle__boton" id="boton-mapa" role="tab" aria-selected="false" aria-controls="vista-mapa" tabindex="-1">
-                        <span aria-hidden="true">◉</span> Mapa
-                    </button>
-                </div>
-                <div class="campo campo--orden">
-                    <label for="orden">Ordenar</label>
-                    <select id="orden" name="orden">
-                        <option value="nombre">Nombre</option>
-                        <option value="estado">Recibe primero</option>
-                        <option value="ubicados">Con ubicación</option>
-                        <option value="tipo">Tipo</option>
-                        <option value="distancia">Distancia</option>
-                    </select>
-                </div>
-            </div>
-        </div>
-
-        <details class="panel-filtros" id="filtros">
-            <summary>Más filtros <span class="contador" id="filtros-activos" hidden></span></summary>
             <div class="filtros">
                 <div class="campo">
                     <label for="filtro-tipo">Tipo</label>
@@ -137,42 +181,56 @@
                     <p id="ubicacion-aviso" role="status"></p>
                 </form>
             </details>
-        </details>
+        </section>
 
         <div class="barra-listado">
             <div class="barra-listado__grupo">
                 <h2 class="seccion__titulo" id="listado-titulo">
                     Comercios <span class="contador" id="contador"></span>
                 </h2>
-                <p class="seccion__nota" id="contador-linea" aria-live="polite"></p>
+                <p class="seccion__nota" id="contador-linea"></p>
+            </div>
+
+            <div class="barra-listado__acciones">
+                <div class="campo campo--orden">
+                    <label for="orden">Ordenar</label>
+                    <select id="orden" name="orden">
+                        <option value="nombre">Nombre</option>
+                        <option value="estado">Recibe primero</option>
+                        <option value="ubicados">Con ubicación</option>
+                        <option value="tipo">Tipo</option>
+                        <option value="distancia">Distancia</option>
+                    </select>
+                </div>
+
+                <div class="vista-toggle" role="tablist" aria-label="Vista del directorio">
+                    <button type="button" class="vista-toggle__boton is-activo" id="boton-lista" role="tab" aria-selected="true" aria-controls="vista-lista" tabindex="0">
+                        <span aria-hidden="true">☰</span> Lista
+                    </button>
+                    <button type="button" class="vista-toggle__boton" id="boton-mapa" role="tab" aria-selected="false" aria-controls="vista-mapa" tabindex="-1">
+                        <span aria-hidden="true">◉</span> Mapa
+                    </button>
+                </div>
             </div>
         </div>
 
-        <p class="mensaje" id="estado-carga" role="status" hidden>Cargando establecimientos…</p>
+        <p class="mensaje" id="estado-carga">Cargando establecimientos…</p>
 
-        <div class="mensaje mensaje--error" id="estado-error" hidden>
-            <p id="estado-error-texto" role="alert"></p>
-            <button type="button" class="boton boton--secundario" id="reintentar">Reintentar</button>
-        </div>
-        <p class="mensaje" id="directorio-vacio" role="status" hidden>
-            El directorio aún no tiene comercios registrados.
+        <p class="mensaje mensaje--error" id="estado-error" role="alert" hidden></p>
+
+        <p class="mensaje" id="estado-vacio" hidden>
+            Ningún comercio coincide con la búsqueda. Prueba con otros filtros.
         </p>
 
-        <div class="mensaje" id="estado-vacio" hidden>
-            <p role="status">Ningún comercio coincide con la búsqueda.</p>
-            <button type="button" class="boton boton--secundario" id="quitar-filtros" hidden>Quitar filtros</button>
-        </div>
-
-        <div id="vista-lista" role="tabpanel" aria-labelledby="boton-lista">
+        <div id="vista-lista">
             <ul class="listado" id="listado"></ul>
 
-            <p class="mensaje" id="listado-aviso" role="status"></p>
             <div class="listado__pie">
                 <button type="button" class="boton boton--secundario" id="mas" hidden>Mostrar más comercios</button>
             </div>
         </div>
 
-        <section class="mapa" id="vista-mapa" role="tabpanel" aria-labelledby="boton-mapa" hidden>
+        <section class="mapa" id="vista-mapa" aria-labelledby="mapa-titulo" hidden>
             <div class="seccion__cabecera">
                 <h2 class="seccion__titulo" id="mapa-titulo">Mapa</h2>
                 <p class="seccion__nota" id="mapa-nota"></p>
@@ -183,7 +241,6 @@
 
             <div id="mapa-aviso" class="mapa__aviso">
                 <p id="mapa-aviso-texto" role="status">Preparando las coordenadas…</p>
-                <button type="button" class="boton boton--secundario" id="reintentar-ubicaciones" hidden>Reintentar ubicaciones</button>
                 <ul id="mapa-ubicados" class="mapa__lista"></ul>
             </div>
         </section>
@@ -233,16 +290,18 @@
     --}}
     <script>
         window.ESTABLECIMIENTOS = {
+            datos: @json(asset('datos/establecimientos.ejemplo.json')),
             api: @json(url('/api/establecimientos/buscar')),
             apiBase: @json(url('/api/establecimientos')),
             fichas: @json(route('establecimientos.index')),
+            categorias: @json(url('/api/categorias')),
             googleMapsKey: @json(config('services.google_maps.key')),
             googleMapsMapId: @json(config('services.google_maps.map_id')),
             centro: { lat: -0.9333, lng: -78.6167 }
         };
     </script>
 
-    <script src="{{ asset('js/datos-establecimientos.js') }}" defer></script>
-    <script src="{{ asset('js/establecimientos.js') }}" defer></script>
+    <script src="{{ asset('js/datos-establecimientos.js') }}"></script>
+    <script src="{{ asset('js/establecimientos.js') }}"></script>
 </body>
 </html>
