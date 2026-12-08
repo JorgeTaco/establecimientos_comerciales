@@ -1,0 +1,1 @@
+@include('errors.pagina', ['codigo' => 500, 'titulo' => 'Algo salió mal de nuestro lado', 'mensaje' => 'Ya registramos el problema. Intenta de nuevo en unos minutos; si continúa, avisa al equipo.'])

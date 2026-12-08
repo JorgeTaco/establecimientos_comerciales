@@ -1,0 +1,1 @@
+@include('errors.pagina', ['codigo' => 404, 'titulo' => 'No encontramos esta página', 'mensaje' => 'El enlace puede estar incompleto o el comercio ya no está disponible. Busca de nuevo en el directorio.'])

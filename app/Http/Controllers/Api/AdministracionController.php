@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Models\PerfilComercial;
 
 class AdministracionController
 {
@@ -149,6 +150,7 @@ class AdministracionController
         $indicadores = Cache::remember(CacheComercial::INDICADORES, 60, fn () => [
             'emprendedores_con_primer_pedido' => Oportunidad::query()->whereNotNull('primer_pedido_en')->distinct()->count('user_id'),
             'puntos_venta_activos' => Oportunidad::query()->where('estado', 'punto_venta_activo')->count(),
+            'directorio' => $this->resumenDirectorio(),
         ]);
 
         return response()->json(['indicadores' => $indicadores]);
@@ -178,4 +180,29 @@ class AdministracionController
 
         return response()->json(['resultados' => $resultados]);
     }
+        /**
+     * Cifras agregadas del directorio para el panel; no incluyen datos de contacto.
+     *
+     * @return array<string, mixed>
+     */
+        private function resumenDirectorio(): array
+        {
+            $agrupar = fn (string $columna, int $limite) => Establecimiento::query()
+                ->selectRaw("{$columna} as nombre, count(*) as total")
+                ->groupBy($columna)->orderByDesc('total')->orderBy($columna)->limit($limite)->get()
+                ->map(fn ($fila) => ['nombre' => (string) $fila->nombre, 'total' => (int) $fila->total])->all();
+    
+            return [
+                'total' => Establecimiento::query()->count(),
+                'con_coordenadas' => Establecimiento::query()->whereNotNull('latitud')->whereNotNull('longitud')->count(),
+                'por_recepcion' => Establecimiento::query()->selectRaw('recepcion_proveedores as nombre, count(*) as total')
+                    ->groupBy('recepcion_proveedores')->get()
+                    ->map(fn ($fila) => ['nombre' => (string) $fila->nombre, 'total' => (int) $fila->total])->all(),
+                'por_parroquia' => $agrupar('parroquia', 8),
+                'por_tipo' => $agrupar('tipo', 6),
+                'con_refrigeracion' => PerfilComercial::query()->where('tiene_refrigeracion', true)->count(),
+                'interesados_en_proveedores' => PerfilComercial::query()->where('interes_encuesta', true)->count(),
+                'verificados' => PerfilComercial::query()->whereNotNull('verificado_en')->count(),
+            ];
+        }
 }

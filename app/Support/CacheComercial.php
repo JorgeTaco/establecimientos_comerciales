@@ -8,7 +8,7 @@ final class CacheComercial
 {
     public const CATEGORIAS = 'comercial:categorias-activas:v1';
 
-    public const INDICADORES = 'comercial:indicadores:v1';
+    public const INDICADORES = 'comercial:indicadores:v2';
 
     public static function clavePortada(bool $publicarInteres): string
     {

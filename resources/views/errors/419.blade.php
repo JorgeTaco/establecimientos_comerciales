@@ -1,0 +1,1 @@
+@include('errors.pagina', ['codigo' => 419, 'titulo' => 'Tu sesión expiró', 'mensaje' => 'Por seguridad, la página caducó. Vuelve atrás, recárgala e inténtalo de nuevo.'])
