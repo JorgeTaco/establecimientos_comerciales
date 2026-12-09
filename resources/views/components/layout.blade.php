@@ -204,7 +204,7 @@
             .tarjeta { padding: 1.25rem; border-radius: var(--radio-chico); }
         }
     </style>
-    @stack('styles')
+       @stack('styles')
     <link rel="stylesheet" href="{{ asset('css/tema.css') }}">
     <meta name="theme-color" content="#0b1f5c">
 </head>
@@ -216,7 +216,16 @@
     </header>
 
     <main class="principal">
-    <div class="contenedor {{ ($ancho ?? '') === 'amplio' ? 'contenedor--amplio' : '' }}">
+        <div class="contenedor {{ ($ancho ?? '') === 'amplio' ? 'contenedor--amplio' : '' }}">
+            <x-ruta-navegacion :titulo="$titulo ?? null" />
+            @if (session('status'))
+                <div class="aviso aviso--exito">{{ session('status') }}</div>
+            @endif
+            @if ($error ?? null)
+                <div class="aviso aviso--error">{{ $error }}</div>
+            @endif
+            {{ $slot }}
+        </div>
     </main>
 
     <footer class="pie">
@@ -226,3 +235,4 @@
     </footer>
 </body>
 </html>
+
