@@ -29,7 +29,7 @@
 
     @push('styles')
         <style>
-            .evaluacion h1 { margin: 0; font: 700 clamp(1.8rem, 5vw, 2.6rem)/1.15 Georgia, serif; }
+            .evaluacion h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; }
             .evaluacion h2 { margin: 1.75rem 0 0.75rem; font-size: 1.2rem; }
             .evaluacion__acciones { display: flex; flex-wrap: wrap; gap: 0.75rem; }
             .evaluacion__acciones .boton { text-align: center; }

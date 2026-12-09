@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $titulo }} · Establecimientos comerciales</title>
     <style>
-        :root { --fondo:#fbf7ef; --superficie:#fff; --tinta:#12271f; --suave:#5c6b62; --borde:#e7e0cf; --verde:#1f6f4a; --verde-osc:#145034; --mantequilla:#e9a93a; }
+        :root { --fondo:#f3f7ff; --superficie:#fff; --tinta:#0b1a3e; --suave:#52628a; --borde:#d9e3f5; --verde:#2457f5; --verde-osc:#1a3fc4; --mantequilla:#ffb703; }
         @media (prefers-color-scheme: dark) {
-            :root { --fondo:#0f1a16; --superficie:#17241f; --tinta:#eaf2ec; --suave:#a2b3a9; --borde:#2a3b32; --verde:#4ecb8f; --verde-osc:#2f9c6b; --mantequilla:#f0bd5f; }
+            :root { --fondo:#0a1230; --superficie:#111f4a; --tinta:#eaf0ff; --suave:#a9b8dd; --borde:#24366e; --verde:#3f6df3; --verde-osc:#2f55cf; --mantequilla:#ffc533; }
         }
         * { box-sizing: border-box; }
         body { margin:0; min-height:100vh; display:grid; place-items:center; padding:1.25rem; background:var(--fondo); color:var(--tinta);

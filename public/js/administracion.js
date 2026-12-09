@@ -57,8 +57,26 @@
         });
     }
 
-    function par(seccion, etiqueta, valor) {
-        seccion.append(nodo('dt', etiqueta), nodo('dd', String(valor)));
+    const ETIQUETAS = {
+        recibe_propuestas: 'Recibe propuestas', por_confirmar: 'Por confirmar', no_recibe_por_ahora: 'No recibe por ahora',
+    };
+
+    function barras(id, filas, etiqueta = x => x) {
+        const lista = document.getElementById(id);
+        lista.replaceChildren();
+        const maximo = Math.max(1, ...filas.map(f => f.total));
+        for (const fila of filas) {
+            const relleno = nodo('span');
+            relleno.className = 'dato-fila__relleno';
+            relleno.style.width = Math.max(4, Math.round((fila.total / maximo) * 100)) + '%';
+            const pista = nodo('span');
+            pista.className = 'dato-fila__pista';
+            pista.append(relleno);
+            const item = nodo('li');
+            item.className = 'dato-fila';
+            item.append(nodo('span', etiqueta(fila.nombre)), pista, nodo('strong', String(fila.total)));
+            lista.append(item);
+        }
     }
 
     function cargarIndicadores() {
@@ -66,6 +84,17 @@
             const { indicadores } = await solicitar('/indicadores');
             document.getElementById('indicador-pedidos').textContent = indicadores.emprendedores_con_primer_pedido;
             document.getElementById('indicador-puntos').textContent = indicadores.puntos_venta_activos;
+            const d = indicadores.directorio;
+            if (!d) return;
+            document.getElementById('kpi-total').textContent = d.total;
+            document.getElementById('kpi-ubicados').textContent = d.con_coordenadas;
+            document.getElementById('kpi-interes').textContent = d.interesados_en_proveedores;
+            document.getElementById('kpi-refrigeracion').textContent = d.con_refrigeracion;
+            document.getElementById('kpi-verificados').textContent = d.verificados;
+            barras('barras-parroquia', d.por_parroquia);
+            barras('barras-tipo', d.por_tipo, n => n.charAt(0).toUpperCase() + n.slice(1));
+            barras('barras-recepcion', d.por_recepcion, n => ETIQUETAS[n] || n);
+            document.getElementById('desgloses').hidden = d.total === 0;
         });
     }
 
@@ -176,28 +205,70 @@
     });
 
     const formulario = document.getElementById('importar-archivo');
+    const zona = document.getElementById('zona-archivo');
+    const entradaArchivo = document.getElementById('archivo');
+    const mostrarNombre = () => {
+        const f = entradaArchivo.files[0];
+        document.getElementById('nombre-archivo').textContent = f ? f.name + ' (' + Math.max(1, Math.round(f.size / 1024)) + ' KB)' : 'Ningún archivo seleccionado';
+    };
+    entradaArchivo.addEventListener('change', mostrarNombre);
+    ['dragenter', 'dragover'].forEach(t => zona.addEventListener(t, e => { e.preventDefault(); zona.classList.add('is-arrastre'); }));
+    ['dragleave', 'drop'].forEach(t => zona.addEventListener(t, e => { e.preventDefault(); zona.classList.remove('is-arrastre'); }));
+    zona.addEventListener('drop', e => {
+        if (e.dataTransfer.files.length) { entradaArchivo.files = e.dataTransfer.files; mostrarNombre(); }
+    });
+
+    const ESTADOS = {
+        importada: ['Importada', 'ok'], valida: ['Lista', 'ok'], invalida: ['Inválida', 'error'],
+        posible_duplicado: ['Posible duplicado', 'aviso'], revisar: ['Revisar ubicación', 'aviso'],
+        reintentar: ['Reintentar', 'aviso'], error: ['Error al guardar', 'error'],
+    };
+
+    function mini(etiqueta, valor, clase) {
+        const caja = nodo('div');
+        caja.className = 'mini' + (clase ? ' mini--' + clase : '');
+        caja.append(nodo('strong', String(valor ?? 0)), nodo('span', etiqueta));
+        return caja;
+    }
+
     enviar(formulario, 'importacion', async (estado, pulsado) => {
         const datos = new FormData(formulario);
         datos.set('simular', pulsado?.value || '1');
-        estado.textContent = 'Procesando archivo…';
+        // Una casilla sin marcar no se envía; se manda explícita para no usar el valor por defecto.
+        for (const nombre of ['todas_las_hojas', 'archivar', 'corregir_signo']) {
+            datos.set(nombre, formulario.elements[nombre].checked ? '1' : '0');
+        }
+        estado.textContent = 'Procesando archivo… puede tardar unos segundos.';
         const resultado = await solicitar('/establecimientos/importar-archivo', 'POST', datos);
-        const resumen = document.getElementById('importacion-resumen');
-        resumen.replaceChildren();
-        par(resumen, 'Total de filas', resultado.resumen.total);
-        par(resumen, 'Listas para importar', resultado.resumen.validas_para_importar);
-        par(resumen, 'Importadas', resultado.resumen.importadas);
-        par(resumen, 'Posibles duplicados', resultado.resumen.posibles_duplicados);
-        par(resumen, 'Inválidas', resultado.resumen.invalidas);
-        par(resumen, 'Coordenadas a revisar', resultado.resumen.coordenadas_a_revisar);
-        par(resumen, 'Para reintentar', resultado.resumen.reintentar);
-        par(resumen, 'Errores al guardar', resultado.resumen.errores);
+        const r = resultado.resumen;
+        document.getElementById('importacion-resumen').replaceChildren(
+            mini('Filas leídas', r.total),
+            mini(resultado.simulacion ? 'Listas para importar' : 'Importadas', resultado.simulacion ? r.validas_para_importar : r.importadas, 'bueno'),
+            mini('Posibles duplicados', r.posibles_duplicados, r.posibles_duplicados ? 'alerta' : ''),
+            mini('Ubicación a revisar', r.revisar, r.revisar ? 'alerta' : ''),
+            mini('Inválidas', r.invalidas, r.invalidas ? 'alerta' : ''),
+        );
+        const hojas = document.getElementById('importacion-hojas');
+        hojas.replaceChildren(...(resultado.hojas || []).filter(h => h.estado === 'omitida')
+            .map(h => nodo('li', 'Hoja «' + h.nombre + '» omitida: ' + h.motivo)));
 
-        const pendientes = resultado.filas.filter(fila => !['valida', 'importada'].includes(fila.estado));
+        const atencion = resultado.filas.filter(f => !['valida', 'importada'].includes(f.estado) || f.motivo);
         const detalles = document.getElementById('filas-revisar');
-        detalles.hidden = pendientes.length === 0;
-        detalles.querySelector('ul').replaceChildren(...pendientes.map(fila => nodo('li',
-            'Fila ' + fila.fila + ' · ' + fila.estado.replaceAll('_', ' '))));
-        estado.textContent = resultado.simulacion ? 'Simulación terminada.' : 'Importación terminada.';
+        detalles.hidden = atencion.length === 0;
+        const cuerpo = detalles.querySelector('tbody');
+        cuerpo.replaceChildren(...atencion.slice(0, 200).map(f => {
+            const fila = nodo('tr');
+            const [texto, tono] = ESTADOS[f.estado] || [f.estado, 'neutro'];
+            const sello = nodo('span', texto);
+            sello.className = 'sello sello--' + tono;
+            const celdaEstado = nodo('td');
+            celdaEstado.append(sello);
+            fila.append(nodo('td', f.hoja || '—'), nodo('td', String(f.fila)), nodo('td', f.nombre || '—'), celdaEstado, nodo('td', f.motivo || ''));
+            return fila;
+        }));
+        estado.textContent = (resultado.simulacion ? 'Simulación terminada: no se guardó nada.' : 'Importación terminada.')
+            + (atencion.length > 200 ? ' Se muestran las primeras 200 filas que necesitan atención.' : '');
+        if (!resultado.simulacion) cargarIndicadores();
     });
 
     cargarIndicadores();

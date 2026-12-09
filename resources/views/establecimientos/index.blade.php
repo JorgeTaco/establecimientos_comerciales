@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Establecimientos · {{ config('app.name') }}</title>
     <meta name="description" content="Directorio de comercios del piloto de lácteos en Latacunga, Cotopaxi. Encuentra dónde ofrecer tus productos y revisa si reciben propuestas.">
-    <meta name="theme-color" content="#1f6f4a">
+    <meta name="theme-color" content="#0b1f5c">
     <link rel="stylesheet" href="{{ asset('css/establecimientos.css') }}">
     <link rel="stylesheet" href="{{ asset('css/navegacion.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/tema.css') }}">
 </head>
 <body class="directorio">
     <header class="cabecera cabecera--directorio cabecera--navegacion">

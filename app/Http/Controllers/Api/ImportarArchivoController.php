@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use App\Support\CacheComercial;
+use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 class ImportarArchivoController
@@ -97,7 +99,10 @@ class ImportarArchivoController
                     'archivo' => $ultimoMotivo ?? 'No se pudo procesar el archivo. Comprueba el formato, los encabezados y los límites de carga.',
                 ]);
             }
-
+            if (! $simular) {
+                // Que el panel muestre las cifras nuevas de inmediato, sin esperar a que caduque la caché.
+                Cache::forget(CacheComercial::INDICADORES);
+            }
             return response()->json([
                 'simulacion' => $simular,
                 'resumen' => $resumenTotal,
