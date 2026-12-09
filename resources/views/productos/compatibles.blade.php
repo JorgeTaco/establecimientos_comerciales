@@ -13,7 +13,7 @@
             Un comercio es compatible cuando coincide en categoría, zona de entrega, refrigeración (si aplica) y rango de pedido.
         </p>
 
-        <div id="estado-carga">Cargando comercios compatibles…</p>
+        <p id="estado-carga">Cargando comercios compatibles…</p>
         <div id="estado-error" class="mensaje mensaje--error" role="alert" hidden></div>
         <div id="estado-vacio" class="mensaje" hidden>
             No hay comercios compatibles con este producto en este momento.
@@ -86,8 +86,8 @@
                     return res.json();
                 })
                 .then(function (data) {
+                    carga.hidden = true;
                     var comercios = data.establecimientos || [];
-                    lista.innerHTML = '';
                     if (comercios.length === 0) {
                         vacio.hidden = false;
                         visible.hidden = true;
@@ -117,9 +117,9 @@
                         lista.appendChild(li);
                     });
                 })
-                .catch(function (error) {
+                .catch(function (fallo) {
                     carga.hidden = true;
-                    error.textContent = error.message;
+                    error.textContent = fallo.message;
                     error.hidden = false;
                 });
             }
