@@ -17,7 +17,7 @@ class FrontendIntegradoTest extends TestCase
     {
         $usuario = User::factory()->create();
 
-        $this->get('/evaluacion')->assertOk()->assertSee('Entrar con la cuenta de evaluación');
+        $this->get('/evaluacion')->assertOk()->assertSee('Acceso por perfil')->assertSee('Ingresar como emprendedor');
         $this->get('/iniciar-sesion?evaluacion=1')->assertOk()->assertSee('name="evaluacion" value="1"', false);
 
         $this->post('/iniciar-sesion', [

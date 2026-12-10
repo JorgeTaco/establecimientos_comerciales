@@ -2,21 +2,24 @@
     <header class="encabezado-seccion">
         <div>
             <h1>Mis oportunidades</h1>
-            <p>Organiza tus contactos con comercios, registra la próxima gestión y sigue cada oportunidad hasta el primer pedido.</p>
+            <p>Organiza tus contactos y revisa el siguiente paso de cada oportunidad.</p>
         </div>
         <a href="{{ route('establecimientos.index') }}" class="boton">Explorar comercios</a>
     </header>
 
     <p id="carga-oportunidades" role="status">Cargando oportunidades…</p>
-    <p id="error-oportunidades" class="aviso aviso--error" role="alert" hidden></p>
+    <div class="aviso aviso--error" id="aviso-oportunidades" hidden>
+        <p id="error-oportunidades" role="alert" hidden></p>
+        <button class="boton boton--secundario" type="button" id="reintentar-oportunidades">Volver a intentar</button>
+    </div>
 
     <div id="estado-vacio" class="tarjeta estado-vacio" hidden>
         <span class="estado-vacio__icono" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20V4m0 16h16M8 15l4-4 3 2 5-6"/></svg>
         </span>
         <h2>Todavía no tienes oportunidades</h2>
-        <p>Abre la ficha de un comercio y pulsa «Guardar oportunidad» para empezar el seguimiento.</p>
-        <a href="{{ route('establecimientos.index') }}" class="boton">Ir al directorio</a>
+        <p>Explora el directorio y guarda un comercio para empezar el seguimiento.</p>
+        <a href="{{ route('establecimientos.index') }}" class="boton">Explorar comercios</a>
     </div>
 
     <div id="lista-oportunidades" hidden>

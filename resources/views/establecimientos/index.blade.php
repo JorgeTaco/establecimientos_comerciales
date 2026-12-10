@@ -1,10 +1,13 @@
+@if (request()->routeIs('inicio') && !request()->hasAny(['q', 'tipo', 'parroquia', 'categoria_id', 'recepcionProveedores', 'interes_declarado', 'ubicados', 'orden', 'vista']))
+    @include('welcome')
+@else
 <!doctype html>
 <html lang="es">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Establecimientos · {{ config('app.name') }}</title>
-    <meta name="description" content="Directorio de comercios del piloto de lácteos en Latacunga, Cotopaxi. Encuentra dónde ofrecer tus productos y revisa si reciben propuestas.">
+    <meta name="description" content="Directorio de comercios de Latacunga, Cotopaxi. Encuentra dónde ofrecer tus productos y revisa si reciben propuestas.">
     <meta name="theme-color" content="#0A192F">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,10 +26,9 @@
 
     <main class="contenido" id="contenido-principal" tabindex="-1">
         <section class="entrada-directorio" aria-labelledby="titulo-directorio">
-            <p class="heroe__contexto">Piloto de lácteos · Latacunga, Cotopaxi</p>
+            <p class="heroe__contexto">Latacunga, Cotopaxi</p>
             <h1 class="heroe__titulo" id="titulo-directorio">Encuentra dónde vender tus productos</h1>
             <p class="entrada-directorio__texto">Descubre comercios, consulta sus condiciones de compra y da seguimiento a tus oportunidades.</p>
-            <a class="entrada-directorio__enlace" href="{{ route('evaluacion') }}">Conoce el recorrido <span aria-hidden="true">↗</span></a>
         </section>
 
         <div class="directorio-explorador">
@@ -68,12 +70,22 @@
                     <div class="barra-listado__acciones">
                         <div class="vista-toggle" role="tablist" aria-label="Vista del directorio">
                             <button type="button" class="vista-toggle__boton is-activo" id="boton-lista" role="tab" aria-selected="true" aria-controls="vista-lista" tabindex="0">
-                                <span aria-hidden="true">☰</span> Ver lista
+                                <span aria-hidden="true">☰</span> Lista
                             </button>
                             <button type="button" class="vista-toggle__boton" id="boton-mapa" role="tab" aria-selected="false" aria-controls="vista-mapa" tabindex="-1">
-                                <span aria-hidden="true">◉</span> Ver mapa
+                                <span aria-hidden="true">◉</span> Mapa
                             </button>
                         </div>
+                        <nav class="vista-toggle directorio-explorador__atajos" aria-label="Ir a una sección del directorio">
+                            <a class="vista-toggle__boton" href="#vista-lista">Lista</a>
+                            <a class="vista-toggle__boton" href="#vista-mapa">Mapa</a>
+                        </nav>
+                    </div>
+                </div>
+
+                <details class="panel-filtros" id="filtros">
+                    <summary>Más filtros <span class="contador" id="filtros-activos" hidden></span></summary>
+                    <div class="filtros">
                         <div class="campo campo--orden">
                             <label for="orden">Ordenar</label>
                             <select id="orden" name="orden">
@@ -84,34 +96,26 @@
                                 <option value="distancia">Distancia</option>
                             </select>
                         </div>
-                    </div>
-                </div>
+                        <div class="campo">
+                            <label for="filtro-tipo">Tipo</label>
+                            <select id="filtro-tipo" name="tipo">
+                                <option value="">Todos</option>
+                            </select>
+                        </div>
 
-                <div class="filtros filtros--rapidos" role="group" aria-label="Tipo, parroquia y categoría">
-                    <div class="campo">
-                        <label for="filtro-tipo">Tipo</label>
-                        <select id="filtro-tipo" name="tipo">
-                            <option value="">Todos</option>
-                        </select>
-                    </div>
+                        <div class="campo">
+                            <label for="filtro-parroquia">Parroquia</label>
+                            <select id="filtro-parroquia" name="parroquia">
+                                <option value="">Todas</option>
+                            </select>
+                        </div>
+                        <div class="campo">
+                            <label for="filtro-categoria">Categoría</label>
+                            <select id="filtro-categoria">
+                                <option value="">Todas</option>
+                            </select>
+                        </div>
 
-                    <div class="campo">
-                        <label for="filtro-parroquia">Parroquia</label>
-                        <select id="filtro-parroquia" name="parroquia">
-                            <option value="">Todas</option>
-                        </select>
-                    </div>
-                    <div class="campo">
-                        <label for="filtro-categoria">Categoría</label>
-                        <select id="filtro-categoria">
-                            <option value="">Todas</option>
-                        </select>
-                    </div>
-                </div>
-
-                <details class="panel-filtros" id="filtros">
-                    <summary>Ubicación y más filtros <span class="contador" id="filtros-activos" hidden></span></summary>
-                    <div class="filtros">
                         {{-- Solo se publica con PUBLICAR_INTERES_ENCUESTA=true (config/app.php). --}}
                         @if (config('app.publicar_interes_encuesta'))
                             <div class="campo">
@@ -212,7 +216,7 @@
 
     <footer class="pie">
         <p>
-            Directorio del piloto de lácteos. Los datos de contacto de cada comercio solo se
+            Directorio de establecimientos comerciales. Los datos de contacto de cada comercio solo se
             muestran cuando el comercio los autoriza.
         </p>
     </footer>
@@ -261,3 +265,4 @@
     <script src="{{ asset('js/establecimientos.js') }}" defer></script>
 </body>
 </html>
+@endif

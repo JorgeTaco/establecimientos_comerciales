@@ -1,14 +1,14 @@
 <x-layout titulo="Iniciar sesión">
     <div class="tarjeta">
         @php
-            $rolEvaluacion = request()->boolean('evaluacion')
+            $perfilIngreso = request()->boolean('evaluacion')
                 ? (['emprendedor' => 'emprendedor', 'comercio' => 'comercio', 'administrador' => 'administrador'][request()->string('rol')->toString()] ?? null)
                 : null;
         @endphp
         <div class="encabezado-seccion">
             <div>
                 <h1>Iniciar sesión</h1>
-                <p>{{ $rolEvaluacion ? 'Usa la cuenta de evaluación de ' . $rolEvaluacion . ' que te entregó el equipo.' : 'Accede a tu cuenta para gestionar oportunidades, productos y propuestas.' }}</p>
+                <p>{{ $perfilIngreso ? 'Ingresa con tu cuenta de ' . $perfilIngreso . '.' : 'Accede a tu cuenta para gestionar oportunidades, productos y propuestas.' }}</p>
             </div>
         </div>
 

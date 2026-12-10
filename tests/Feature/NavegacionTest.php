@@ -48,7 +48,15 @@ class NavegacionTest extends TestCase
 
     public function test_el_menu_marca_la_seccion_y_muestra_los_accesos_del_rol(): void
     {
-        $this->get('/')->assertOk()->assertSee('aria-current="page" >Directorio', false)->assertDontSee('Panel administrativo');
+        $this->get('/')->assertOk()
+            ->assertSee('Conecta tus productos con comercios locales de Latacunga')
+            ->assertSee('Explorar comercios')
+            ->assertSee('Ingresar a mi cuenta')
+            ->assertDontSee('Panel administrativo');
+        $this->get(route('establecimientos.index'))->assertOk()
+            ->assertSee('aria-current="page" >Directorio', false)
+            ->assertSee('Más filtros')
+            ->assertDontSee('>Evaluación</a>', false);
         $comercio = User::factory()->create(['rol' => 'comercio']);
 
         $this->actingAs($comercio)->get(route('propuestas.recibidas'))->assertOk()

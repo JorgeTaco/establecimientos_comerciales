@@ -419,3 +419,48 @@ input[type=checkbox], input[type=radio] { accent-color: var(--primario); }
 @media (max-width: 54rem) {
     .panel-impacto, .panel-impacto__graficos { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Portada comercial. */
+.portada-comercial {
+    display: grid;
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 3rem);
+}
+.portada-comercial h1 {
+    max-width: 20ch;
+    font-size: clamp(2rem, 4.3vw, 3.75rem);
+}
+.portada-comercial__pasos {
+    display: grid;
+    gap: .65rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.portada-comercial__pasos li {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    padding: .85rem 1rem;
+    border: 1px solid rgba(191, 219, 254, .28);
+    border-radius: var(--radio-chico);
+    background: rgba(10, 25, 47, .38);
+    font-weight: 600;
+}
+.portada-comercial__pasos span {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: #FCD387;
+    color: var(--marino);
+    font-weight: 800;
+}
+.portada-piloto__rol h2 { font-size: 1.15rem; }
+.portada-piloto__rol p:last-child { margin-bottom: 0; }
+#aviso-oportunidades p { margin: 0 0 .65rem; }
+@media (min-width: 54rem) {
+    .portada-comercial { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+}

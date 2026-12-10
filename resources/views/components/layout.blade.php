@@ -37,7 +37,7 @@
 
     <footer class="pie">
         <div class="contenedor">
-            Directorio del piloto de lácteos · Cotopaxi. Los datos de contacto solo se muestran cuando el comercio los autoriza.
+            Directorio de establecimientos comerciales · Latacunga, Cotopaxi. Los datos de contacto solo se muestran cuando el comercio los autoriza.
         </div>
     </footer>
 </body>

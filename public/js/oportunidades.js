@@ -17,6 +17,8 @@
     const botonEtapas = document.getElementById('boton-etapas');
     const botonLista = document.getElementById('boton-oportunidades-lista');
     const avisoPropuestas = document.getElementById('verificacion-propuestas');
+    const avisoCarga = document.getElementById('aviso-oportunidades');
+    const carga = document.getElementById('carga-oportunidades');
     let oportunidades = [];
     let verificando;
 
@@ -74,7 +76,7 @@
         const contactos = oportunidades.filter(item => item.estado.etapa === 'contacto');
         if (!contactos.length) return;
         avisoPropuestas.hidden = false;
-        avisoPropuestas.textContent = 'Consultando propuestas de las oportunidades en contacto inicial…';
+        avisoPropuestas.textContent = 'Actualizando estado de tus contactos…';
         let fallos = 0;
         for (let inicio = 0; inicio < contactos.length; inicio += 5) {
             const resultados = await Promise.allSettled(contactos.slice(inicio, inicio + 5).map(async item => {
@@ -85,7 +87,7 @@
         }
         renderizar();
         avisoPropuestas.hidden = tablero.hidden || fallos === 0;
-        avisoPropuestas.textContent = fallos ? 'Quedaron propuestas por verificar. Revisa el detalle de cada oportunidad.' : '';
+        avisoPropuestas.textContent = fallos ? 'Algunos contactos siguen pendientes de actualizar. Puedes revisarlos desde su ficha.' : '';
     }
 
     function seleccionarVista(etapas) {
@@ -100,7 +102,11 @@
     botonEtapas.addEventListener('click', () => seleccionarVista(true));
     botonLista.addEventListener('click', () => seleccionarVista(false));
 
+    document.getElementById('reintentar-oportunidades').addEventListener('click', iniciar);
+
     async function iniciar() {
+        avisoCarga.hidden = true;
+        carga.hidden = false;
         try {
             const resultado = await obtener(api);
             oportunidades = resultado.oportunidades.map(datos => ({
@@ -116,10 +122,11 @@
             }
         } catch {
             const aviso = document.getElementById('error-oportunidades');
-            aviso.textContent = 'No se pudieron cargar las oportunidades. Recarga la página para volver a intentar.';
+            aviso.textContent = 'No pudimos cargar tus oportunidades.';
+            avisoCarga.hidden = false;
             aviso.hidden = false;
         } finally {
-            document.getElementById('carga-oportunidades').hidden = true;
+            carga.hidden = true;
         }
     }
 

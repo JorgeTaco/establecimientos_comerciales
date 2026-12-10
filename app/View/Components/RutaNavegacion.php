@@ -21,7 +21,7 @@ class RutaNavegacion extends Component
 
         $seccion = match ($ruta) {
             'login' => $solicitud->boolean('evaluacion') || old('evaluacion')
-                ? [$this->enlace('Evaluación', 'evaluacion')]
+                ? [$this->enlace('Acceso por perfil', 'evaluacion')]
                 : [],
             'productos.crear', 'productos.show' => [$this->enlace('Mis productos', 'productos.index')],
             'productos.edit', 'productos.compatibles' => [

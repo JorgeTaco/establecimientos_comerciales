@@ -1,7 +1,7 @@
 @php
     $directorio = 'establecimientos.index';
     $usuario = auth()->user();
-    $secciones = [['Directorio', $directorio, ['inicio', 'establecimientos.*', 'catalogos.publico']]];
+    $secciones = [['Directorio', $directorio, ['establecimientos.*', 'catalogos.publico']]];
 
     if ($usuario?->suspendido_en === null) {
         $secciones = [...$secciones, ...match ($usuario?->rol) {
@@ -17,11 +17,10 @@
             default => [],
         }];
     }
-    $secciones[] = ['Evaluación', 'evaluacion', ['evaluacion']];
     $rolActivo = match ($usuario?->rol) {
         'emprendedor' => 'Emprendedor',
         'comercio' => 'Comercio',
-        'administrador' => 'Admin',
+        'administrador' => 'Administrador',
         default => null,
     };
 @endphp
@@ -37,7 +36,7 @@
         <div class="navegacion__panel">
             <nav class="navegacion__principal" aria-label="Navegación principal">
                 @foreach ($secciones as [$etiqueta, $ruta, $grupo])
-                    @php($actual = request()->routeIs($ruta) || ($ruta === $directorio && request()->routeIs('inicio')))
+                    @php($actual = request()->routeIs($ruta))
                     <a href="{{ route($ruta) }}" @if ($actual) aria-current="page" @elseif (request()->routeIs(...$grupo)) aria-current="location" @endif>{{ $etiqueta }}</a>
                 @endforeach
             </nav>
