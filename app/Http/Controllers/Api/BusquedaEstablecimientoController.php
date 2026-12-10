@@ -44,12 +44,17 @@ class BusquedaEstablecimientoController
             'distancia_km' => ['nullable', 'numeric', 'gt:0', 'max:500'],
         ]);
 
-        $cacheable = ! empty($filtros['facetas']) && (int) ($filtros['limite'] ?? 0) === 24
+        $portada = ! empty($filtros['facetas']) && (int) ($filtros['limite'] ?? 0) === 24
             && $request->query('cursor') === null && Arr::except($filtros, ['limite', 'facetas']) === [];
+        $claveCache = match (true) {
+            $portada => CacheComercial::clavePortada($publicarInteres),
+            $filtros === ['modo' => 'mapa'] => CacheComercial::MAPA_PUBLICO,
+            default => null,
+        };
         $calcular = fn () => $this->consultar($request, $filtros, $publicarInteres);
 
-        return response()->json($cacheable
-            ? Cache::remember(CacheComercial::clavePortada($publicarInteres), 60, $calcular)
+        return response()->json($claveCache !== null
+            ? Cache::remember($claveCache, 60, $calcular)
             : $calcular());
     }
 
@@ -88,8 +93,10 @@ class BusquedaEstablecimientoController
                 ? $this->dentroDelRadio($consulta->get(self::COLUMNAS), $filtros)
                 : $comercios;
             $respuesta['facetas'] = $this->facetas($base, $filtros, $coincidencias, $publicarInteres);
-            $respuesta['totalDirectorio'] = Establecimiento::query()->count();
             $respuesta['totalCoincidencias'] = $coincidencias->count();
+            $respuesta['totalDirectorio'] = Arr::except($filtros, ['limite', 'facetas', 'modo']) === []
+                ? $respuesta['totalCoincidencias']
+                : Establecimiento::query()->count();
             $respuesta['totalReciben'] = $coincidencias->where('recepcion_proveedores', 'recibe_propuestas')->count();
         }
 

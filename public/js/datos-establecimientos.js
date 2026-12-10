@@ -296,8 +296,30 @@
         return params.length ? '?' + params.join('&') : '';
     }
 
-    async function buscar(apiUrl, parametros) {
-        var cuerpo = await pedir(apiUrl + queryString(parametros));
+    var CACHE_DIRECTORIO = 'mapa-lacteo:directorio:v1';
+    var VIGENCIA_CACHE = 5 * 60 * 1000;
+    var FILTROS_CACHE = ['facetas', 'limite', 'modo', 'tipo', 'parroquia', 'categoria_id', 'recepcionProveedores', 'ubicados'];
+    var CAMPOS_CACHE = ['id', 'nombre', 'tipo', 'parroquia', 'latitud', 'longitud', 'recepcionProveedores', 'direccion', 'sector', 'foto_url'];
+
+    function claveGuardado(apiUrl, parametros) {
+        var url = new URL(apiUrl + queryString(parametros), window.location.href);
+        if (url.origin !== window.location.origin || Array.from(url.searchParams.keys()).some(clave => !FILTROS_CACHE.includes(clave))) {
+            return null;
+        }
+        url.searchParams.sort();
+        return url.pathname + url.search;
+    }
+
+    function leerCache() {
+        try {
+            var entradas = JSON.parse(window.localStorage.getItem(CACHE_DIRECTORIO));
+            return Array.isArray(entradas) ? entradas.filter(entrada => entrada?.vence > Date.now()) : [];
+        } catch {
+            return [];
+        }
+    }
+
+    function aplicarRespuesta(cuerpo, parametros) {
         if (!cuerpo || !Array.isArray(cuerpo.establecimientos) ||
             (parametros.facetas && (!cuerpo.facetas || !Number.isInteger(cuerpo.totalDirectorio) ||
                 !Number.isInteger(cuerpo.totalCoincidencias) || !Number.isInteger(cuerpo.totalReciben)))) {
@@ -305,6 +327,44 @@
         }
 
         return { ...cuerpo, establecimientos: cuerpo.establecimientos.map(normalizar) };
+    }
+
+    function leerGuardado(apiUrl, parametros) {
+        var clave = claveGuardado(apiUrl, parametros);
+        if (!clave) return null;
+
+        var entrada = leerCache().find(item => item.clave === clave);
+        try {
+            return entrada ? aplicarRespuesta(entrada.datos, parametros) : null;
+        } catch {
+            return null;
+        }
+    }
+
+    async function buscar(apiUrl, parametros) {
+        var cuerpo = await pedir(apiUrl + queryString(parametros));
+        var resultado = aplicarRespuesta(cuerpo, parametros);
+        var clave = claveGuardado(apiUrl, parametros);
+        if (clave && !cuerpo.facetas?.interes_declarado) {
+            var datos = {
+                establecimientos: cuerpo.establecimientos.map(fila =>
+                    Object.fromEntries(CAMPOS_CACHE.filter(campo => Object.hasOwn(fila, campo)).map(campo => [campo, fila[campo]]))
+                ),
+                siguienteCursor: cuerpo.siguienteCursor,
+                facetas: cuerpo.facetas,
+                totalDirectorio: cuerpo.totalDirectorio,
+                totalCoincidencias: cuerpo.totalCoincidencias,
+                totalReciben: cuerpo.totalReciben
+            };
+            try {
+                var entradas = leerCache().filter(item => item.clave !== clave).slice(0, 5);
+                entradas.unshift({ clave, datos, vence: Date.now() + VIGENCIA_CACHE });
+                window.localStorage.setItem(CACHE_DIRECTORIO, JSON.stringify(entradas));
+            } catch {
+                // El directorio sigue disponible si el navegador bloquea el almacenamiento.
+            }
+        }
+        return resultado;
     }
 
     async function cargarFicha(apiBaseUrl, registro) {
@@ -319,6 +379,7 @@
     window.DatosEstablecimientos = {
         cargar: cargar,
         buscar: buscar,
+        leerGuardado: leerGuardado,
         cargarFicha: cargarFicha,
         etiquetaTipo: etiquetaTipo,
         ESTADOS: ESTADOS,

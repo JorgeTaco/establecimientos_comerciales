@@ -262,9 +262,9 @@
         };
     </script>
 
-    <script src="{{ asset('js/datos-establecimientos.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/datos-establecimientos.js') }}?v=4" defer></script>
     <script src="{{ asset('js/mapas.js') }}" data-ruta-url="{{ config('mapas.ruta_url') }}" defer></script>
-    <script src="{{ asset('js/establecimientos.js') }}?v=4" defer></script>
+    <script src="{{ asset('js/establecimientos.js') }}?v=5" defer></script>
     <script src="{{ asset('js/pwa.js') }}" defer></script>
 </body>
 </html>

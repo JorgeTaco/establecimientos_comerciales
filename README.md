@@ -57,6 +57,48 @@ Instala PHP **8.3 o superior** y Composer. PHP necesita las extensiones de Larav
 
 Abre [el directorio local](http://127.0.0.1:8000/establecimientos) para buscar fichas, ver cuántos comercios coinciden con cada filtro y cambiar entre lista y mapa. La ruta `/api/establecimientos/buscar` entrega el JSON que consume la interfaz.
 
+### Acceso del equipo con Supabase
+
+Cada integrante ejecuta su propia copia de Laravel. Para ver los mismos datos y usar las mismas cuentas, configuren en cada `.env` la conexión al mismo proyecto de Supabase. Para ver las mismas pantallas y funciones, ejecuten el mismo commit. Git obtiene el código. Cada integrante conserva su `.env` local.
+
+Si el servidor ya estaba iniciado, detenlo antes de actualizar. Ejecuta estos comandos desde la carpeta del repositorio, en una copia de `main` sin cambios pendientes.
+
+```bash
+git pull --ff-only origin main
+git rev-parse --short HEAD
+composer install
+php artisan config:clear
+php artisan view:clear
+php artisan migrate:status
+php artisan serve
+```
+
+Abre `/iniciar-sesion` en la dirección que imprime Laravel. Los usuarios existentes se verifican directamente en Supabase. Si `migrate:status` muestra migraciones pendientes en la base compartida, coordina su aplicación con el equipo. GitHub Pages publica el directorio de ejemplo.
+
+### Acceso en una base personal de pruebas
+
+Si preparas **tu propia base local**, aplica las migraciones y crea las cuentas de acceso si faltan. El seeder conserva las contraseñas de las cuentas existentes.
+
+```bash
+php artisan migrate
+php artisan db:seed --class=UsuarioAccesoSeeder
+php artisan serve
+```
+
+| Correo de acceso | Rol |
+| --- | --- |
+| `administrador@mapalacteo.test` | Administrador |
+| `propietario@mapalacteo.test` | Comercio |
+| `emprendedor@mapalacteo.test` | Emprendedor |
+
+Usa las contraseñas locales acordadas por el equipo. Si una cuenta existente tiene otra contraseña, el responsable de esa base puede cambiarla con `php artisan usuario:crear correo@ejemplo.test --actualizar-clave`. Si la sesión desaparece al entrar o el formulario devuelve 419, usa el mismo dominio, esquema y puerto en `APP_URL` y en el navegador. En HTTP local, deja `SESSION_DOMAIN=null` y `SESSION_SECURE_COOKIE=false`, ejecuta `php artisan config:clear` y vuelve a abrir el formulario.
+
+### Caché y rendimiento local
+
+En una instalación de un solo servidor, `.env.example` usa `SESSION_DRIVER=file` y `CACHE_STORE=file`. Para aplicarlo en una copia que ya tenía `.env`, cambia esos dos valores y ejecuta `php artisan config:clear`. Laravel necesita escribir en `storage/framework`. Al pasar de sesiones de base de datos a archivos, vuelve a iniciar sesión. Si despliegas varias instancias de Laravel, usa un almacén compartido para la sesión y la caché.
+
+El directorio conserva hasta seis vistas públicas recientes durante cinco minutos en el navegador. Al volver a una vista guardada, se muestran las fichas o ubicaciones inmediatamente mientras se actualizan desde Laravel. Las cuentas, fichas privadas y búsquedas por ubicación personal se gestionan aparte de esa caché.
+
 ### Entrega al docente
 
 Para acceso desde fuera de la red local, instala Laravel en un servidor con PHP y acceso a la base de datos. Configura HTTPS y dirige la raíz del sitio a `public/`. Ajusta `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` con el dominio final, `SESSION_DRIVER=database` y `SESSION_SECURE_COOKIE=true`. Conserva la misma `APP_KEY` al actualizar y usa `php artisan migrate --force` en los despliegues.

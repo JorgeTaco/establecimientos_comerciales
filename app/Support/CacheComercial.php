@@ -10,6 +10,8 @@ final class CacheComercial
 
     public const INDICADORES = 'comercial:indicadores:v2';
 
+    public const MAPA_PUBLICO = 'comercial:mapa-publico:v1';
+
     public static function clavePortada(bool $publicarInteres): string
     {
         return 'comercial:directorio:v1:'.(int) $publicarInteres;
@@ -19,5 +21,6 @@ final class CacheComercial
     {
         Cache::forget(self::clavePortada(false));
         Cache::forget(self::clavePortada(true));
+        Cache::forget(self::MAPA_PUBLICO);
     }
 }

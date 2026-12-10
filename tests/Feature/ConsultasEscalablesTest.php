@@ -65,6 +65,7 @@ class ConsultasEscalablesTest extends TestCase
         $oportunidad = $emprendedor->oportunidades()->create(['establecimiento_id' => $ficha->id]);
         $admin = User::factory()->create(['rol' => 'administrador']);
         $portada = '/api/establecimientos/buscar?limite=24&facetas=1';
+        $mapa = '/api/establecimientos/buscar?modo=mapa';
 
         $this->actingAs($admin)->getJson('/api/admin/indicadores')->assertOk()
             ->assertJsonPath('indicadores.puntos_venta_activos', 0);
@@ -77,12 +78,19 @@ class ConsultasEscalablesTest extends TestCase
         $this->getJson('/api/categorias')->assertOk()->assertJsonCount(0, 'categorias');
         $this->getJson($portada)->assertOk()->assertJsonPath('totalCoincidencias', 1);
         $this->assertTrue(Cache::has(CacheComercial::clavePortada(false)));
+        $this->getJson($mapa)->assertOk()->assertJsonCount(1, 'establecimientos');
+        $this->assertTrue(Cache::has(CacheComercial::MAPA_PUBLICO));
         $this->postJson('/api/admin/categorias', ['nombre' => 'Lácteos'])->assertCreated();
         $this->assertFalse(Cache::has(CacheComercial::clavePortada(false)));
         $this->getJson('/api/categorias')->assertOk()->assertJsonPath('categorias.0.nombre', 'Lácteos');
         $this->getJson($portada)->assertOk()->assertJsonPath('totalCoincidencias', 1);
-        $this->postJson('/api/establecimientos', ['nombre' => 'Tienda nueva', 'tipo' => 'tienda', 'parroquia' => 'Mulaló'])->assertCreated();
+        $this->getJson($mapa)->assertOk()->assertJsonCount(1, 'establecimientos');
+        $this->postJson('/api/establecimientos', [
+            'nombre' => 'Tienda nueva', 'tipo' => 'tienda', 'parroquia' => 'Mulaló', 'latitud' => -0.92, 'longitud' => -78.6,
+        ])->assertCreated();
+        $this->assertFalse(Cache::has(CacheComercial::MAPA_PUBLICO));
         $this->getJson($portada)->assertOk()->assertJsonPath('totalCoincidencias', 2);
+        $this->getJson($mapa)->assertOk()->assertJsonCount(2, 'establecimientos');
     }
 
     public function test_usuarios_y_reportes_permiten_cursores_y_conservan_el_contrato_anterior(): void

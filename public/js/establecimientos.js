@@ -233,36 +233,33 @@
         var consulta = ++estado.consulta;
         var filtros = filtrosParaApi(estado.filtros);
         var limite = estado.orden === 'nombre' && !estado.filtros.cerca ? POR_PAGINA : undefined;
+        var parametros = { ...filtros, limite, facetas: 1 };
+        var guardada = datosApi.leerGuardado(config.api, parametros);
+        var busqueda = { filtros, limite, ubicaciones: null, cargandoUbicaciones: false };
 
-        mostrar(dom.carga);
         dom.mas.disabled = true;
+        dom.listadoAviso.textContent = '';
         ocultar(dom.error);
         ocultar(dom.vacio);
         ocultar(dom.directorioVacio);
+        if (guardada) {
+            mostrarResultados(guardada, busqueda);
+        } else {
+            mostrar(dom.carga);
+        }
 
         try {
-            var respuesta = await datosApi.buscar(config.api, { ...filtros, limite, facetas: 1 });
+            var respuesta = await datosApi.buscar(config.api, parametros);
             if (consulta !== estado.consulta) return;
-
-            estado.totalDirectorio = respuesta.totalDirectorio;
-            estado.totalCoincidencias = respuesta.totalCoincidencias;
-            estado.totalReciben = respuesta.totalReciben;
-            estado.siguienteCursor = respuesta.siguienteCursor;
-            estado.busqueda = { filtros, limite, ubicaciones: null, cargandoUbicaciones: false };
-            estado.visibles = respuesta.establecimientos;
-            dom.listadoAviso.textContent = '';
             dom.mas.disabled = false;
-            actualizarFacetas(respuesta.facetas);
-            if (estado.siguienteCursor === undefined) ordenarVisibles();
-            estado.pagina = 1;
-            pintarListado();
-            actualizarContadores();
-            actualizarPaneles();
-            dom.directorioVacio.hidden = estado.totalDirectorio !== 0;
-            dom.vacio.hidden = estado.totalDirectorio === 0 || estado.totalCoincidencias !== 0;
-            dom.quitarFiltros.hidden = !hayFiltrosDeResultado();
+            mostrarResultados(respuesta, busqueda);
         } catch (error) {
             if (consulta !== estado.consulta) return;
+            if (guardada && (!error.status || error.status >= 500)) {
+                dom.mas.disabled = estado.siguienteCursor !== undefined;
+                mostrarError('Mostramos los últimos resultados guardados. Reintenta para actualizarlos.');
+                return;
+            }
             estado.visibles = [];
             estado.totalCoincidencias = 0;
             estado.siguienteCursor = undefined;
@@ -277,6 +274,25 @@
         } finally {
             if (consulta === estado.consulta) ocultar(dom.carga);
         }
+    }
+
+    function mostrarResultados(respuesta, busqueda) {
+        estado.totalDirectorio = respuesta.totalDirectorio;
+        estado.totalCoincidencias = respuesta.totalCoincidencias;
+        estado.totalReciben = respuesta.totalReciben;
+        estado.siguienteCursor = respuesta.siguienteCursor;
+        estado.busqueda = busqueda;
+        estado.visibles = respuesta.establecimientos;
+        actualizarFacetas(respuesta.facetas);
+        if (estado.siguienteCursor === undefined) ordenarVisibles();
+        estado.pagina = 1;
+        pintarListado();
+        actualizarContadores();
+        actualizarPaneles();
+        dom.directorioVacio.hidden = estado.totalDirectorio !== 0;
+        dom.vacio.hidden = estado.totalDirectorio === 0 || estado.totalCoincidencias !== 0;
+        dom.quitarFiltros.hidden = !hayFiltrosDeResultado();
+        ocultar(dom.carga);
     }
 
     function mostrarError(mensaje) {
@@ -703,22 +719,38 @@
         var busqueda = estado.busqueda;
         if (!busqueda || busqueda.cargandoUbicaciones) return;
 
+        var parametros = { ...busqueda.filtros, modo: 'mapa' };
+        var guardadas = datosApi.leerGuardado(config.api, parametros);
         busqueda.cargandoUbicaciones = true;
         ocultar(dom.reintentarUbicaciones);
-        ocultar(dom.cargarMapa);
-        ocultar(dom.mapa);
-        mostrar(dom.mapaAviso);
-        dom.mapaNota.textContent = '';
-        dom.mapaUbicados.replaceChildren();
-        dom.mapaAvisoTexto.textContent = 'Cargando ubicaciones…';
+        if (guardadas) {
+            busqueda.ubicaciones = guardadas.establecimientos;
+            actualizarVistaMapa();
+        } else {
+            ocultar(dom.cargarMapa);
+            ocultar(dom.mapa);
+            mostrar(dom.mapaAviso);
+            dom.mapaNota.textContent = '';
+            dom.mapaUbicados.replaceChildren();
+            dom.mapaAvisoTexto.textContent = 'Cargando ubicaciones…';
+        }
 
         try {
-            var respuesta = await datosApi.buscar(config.api, { ...busqueda.filtros, modo: 'mapa' });
+            var respuesta = await datosApi.buscar(config.api, parametros);
             if (estado.busqueda !== busqueda) return;
+            busqueda.ubicacionesGuardadas = false;
             busqueda.ubicaciones = respuesta.establecimientos;
             actualizarVistaMapa();
-        } catch {
+        } catch (error) {
             if (estado.busqueda !== busqueda) return;
+            if (guardadas && (!error.status || error.status >= 500)) {
+                busqueda.ubicacionesGuardadas = true;
+                actualizarNotaMapa(guardadas.establecimientos);
+                return;
+            }
+            busqueda.ubicaciones = null;
+            ocultar(dom.mapa);
+            mostrar(dom.mapaAviso);
             dom.mapaAvisoTexto.textContent = 'No se pudieron cargar las ubicaciones.';
             mostrar(dom.reintentarUbicaciones);
         } finally {
@@ -828,7 +860,8 @@
             ubicados.length + ' de ' + estado.totalCoincidencias + ' con coordenadas' +
             (pendientes
                 ? ' · ' + pendientes + (pendientes === 1 ? ' pendiente' : ' pendientes') + ' de ubicar'
-                : '');
+                : '') +
+            (estado.busqueda.ubicacionesGuardadas ? ' · Ubicaciones guardadas en el navegador' : '');
     }
 
     function actualizarMarcadores(lista) {
