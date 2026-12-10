@@ -39,17 +39,17 @@
                         <button type="submit" class="boton boton--secundario">Guardar oportunidad</button>
                     </form>
                 @endif
-                @if ($establecimiento['como_llegar_url'] ?? null)
-                    <button type="button" class="boton boton--secundario" id="btn-como-llegar" aria-expanded="false">Cómo llegar</button>
-                    <div id="mapa-como-llegar" class="mapa-como-llegar" hidden aria-label="Mapa de cómo llegar">
-                        <iframe
-                            src="{{ $establecimiento['como_llegar_url'] }}"
-                            width="100%" height="280"
-                            style="border:0; border-radius:8px; display:block;"
-                            loading="lazy"
-                            allowfullscreen=""
-                            referrerpolicy="no-referrer-when-downgrade"></iframe>
+                @if ($establecimiento['latitud'] !== null && $establecimiento['longitud'] !== null)
+                    <button type="button" class="boton boton--secundario" id="btn-como-llegar" aria-expanded="false" aria-controls="mapa-como-llegar">Cómo llegar</button>
+                    <div id="mapa-como-llegar" data-latitud="{{ $establecimiento['latitud'] }}"
+                        data-longitud="{{ $establecimiento['longitud'] }}" data-comercio="{{ $establecimiento['nombre'] }}"
+                        data-tipo="{{ $establecimiento['tipo'] }}" hidden>
+                        <p class="pista" data-mapa-estado role="status"></p>
+                        <div class="mapa-como-llegar" data-mapa-lienzo role="region" aria-label="Mapa de ubicación del comercio"></div>
+                        <x-panel-ruta id="panel-ruta" />
                     </div>
+                @elseif ($establecimiento['como_llegar_url'] ?? null)
+                    <a class="boton boton--secundario" href="{{ $establecimiento['como_llegar_url'] }}" target="_blank" rel="noopener noreferrer">Buscar dirección</a>
                 @endif
                 @if (auth()->user()?->rol === 'administrador' && auth()->user()->suspendido_en === null)
                     <a href="{{ route('comercio.editar', $establecimiento['id']) }}" class="boton boton--secundario">Editar ficha y ubicación</a>
@@ -241,37 +241,14 @@
             @endauth
         </div>
     </div>
+
+    @if ($establecimiento['latitud'] !== null && $establecimiento['longitud'] !== null)
+        @push('styles')
+            <link rel="stylesheet" href="{{ asset('css/mapas.css') }}">
+        @endpush
+        @push('scripts')
+            <script src="{{ asset('js/mapas.js') }}" data-ruta-url="{{ config('mapas.ruta_url') }}" defer></script>
+            <script src="{{ asset('js/ubicacion-ficha.js') }}" defer></script>
+        @endpush
+    @endif
 </x-layout>
-
-@push('styles')
-<style>
-    .mapa-como-llegar {
-        margin-top: 0.75rem;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        overflow: hidden;
-        background: #f8fafc;
-    }
-</style>
-@endpush
-
-@push('scripts')
-<script>
-(function () {
-    var btn = document.getElementById('btn-como-llegar');
-    var mapa = document.getElementById('mapa-como-llegar');
-    if (!btn || !mapa) {
-        return;
-    }
-    btn.addEventListener('click', function () {
-        var mostrar = mapa.hidden;
-        mapa.hidden = !mostrar;
-        btn.setAttribute('aria-expanded', mostrar ? 'true' : 'false');
-        btn.textContent = mostrar ? 'Ocultar mapa' : 'Cómo llegar';
-        if (mostrar) {
-            mapa.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-    });
-})();
-</script>
-@endpush

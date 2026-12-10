@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Categoria;
 use App\Models\Establecimiento;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -88,6 +89,16 @@ class FacetasDirectorioTest extends TestCase
 
         $this->assertNotNull($mulalo);
         $this->buscar(['q' => 'Mercado', 'parroquia' => $mulalo['valor']])->assertJsonCount(3, 'establecimientos');
+    }
+
+    public function test_la_busqueda_admite_variantes_de_mayusculas_y_tildes_en_el_directorio_y_el_panel(): void
+    {
+        $this->buscar(['q' => 'MULALO'])->assertJsonCount(2, 'establecimientos');
+        $this->buscar(['q' => 'PANADERIA'])->assertJsonPath('establecimientos.0.nombre', 'Panadería');
+
+        $administrador = User::factory()->create(['rol' => 'administrador']);
+        $this->actingAs($administrador)->getJson('/api/admin/establecimientos?q=MULALO')
+            ->assertOk()->assertJsonPath('meta.total', 2);
     }
 
     private function comercio(string $nombre, string $tipo, string $parroquia, string $recepcion, array $categorias, ?bool $interes, ?float $latitud): void

@@ -16,9 +16,19 @@ class FichaEstablecimientoResource extends JsonResource
         if (config('app.publicar_interes_encuesta')) {
             $ubicacion['interesDeclarado'] = $perfil?->interes_encuesta;
         }
-        $destino = $ubicacion['latitud'] === null
-            ? $perfil?->direccion
-            : $ubicacion['latitud'].','.$ubicacion['longitud'];
+        $latitud = $ubicacion['latitud'];
+        $longitud = $ubicacion['longitud'];
+        $direccion = $perfil?->direccion;
+        $destino = match (true) {
+            $latitud !== null && $longitud !== null => 'https://www.openstreetmap.org/?'.http_build_query([
+                'mlat' => $latitud,
+                'mlon' => $longitud,
+            ], '', '&', PHP_QUERY_RFC3986)."#map=17/{$latitud}/{$longitud}",
+            $direccion !== null && trim($direccion) !== '' => 'https://www.openstreetmap.org/search?'.http_build_query([
+                'query' => $direccion,
+            ], '', '&', PHP_QUERY_RFC3986),
+            default => null,
+        };
 
         $contacto = null;
         if ($perfil?->contacto_autorizado_en !== null) {
@@ -49,10 +59,7 @@ class FichaEstablecimientoResource extends JsonResource
             'verificado_en' => $perfil?->verificado_en?->toISOString(),
             'actualizado_en' => ($perfil?->updated_at ?? $this->updated_at)?->toISOString(),
             'contacto' => $contacto,
-            'como_llegar_url' => $destino === null ? null : 'https://www.google.com/maps/dir/?'.http_build_query([
-                'api' => 1,
-                'destination' => $destino,
-            ], '', '&', PHP_QUERY_RFC3986),
+            'como_llegar_url' => $destino,
         ];
     }
 }

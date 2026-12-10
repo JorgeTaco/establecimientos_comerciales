@@ -19,6 +19,7 @@
     var botonQuitar = document.getElementById('quitar-ubicacion');
     var botonActual = document.getElementById('usar-ubicacion-actual');
 
+    var mapas = window.MapasComerciales;
     var CENTRO = [-0.9333, -78.6167];
 
     var mapa = null;
@@ -51,26 +52,12 @@
         }
     }
 
-    function icono() {
-        return window.L.divIcon({
-            className: '',
-            html: '<span style="display:grid;place-items:center;width:30px;height:30px;border-radius:50% 50% 50% 0;'
-                + 'transform:rotate(-45deg);background:#2563eb;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.4)">'
-                + '<b style="transform:rotate(45deg);color:#fff;font:700 13px/1 \'Segoe UI\',Arial,sans-serif">E</b></span>',
-            iconSize: [30, 30],
-            iconAnchor: [15, 30]
-        });
-    }
-
     function colocarMarcador(lat, lon, moverMapa) {
         if (marcador) {
             marcador.setLatLng([lat, lon]);
         } else {
-            marcador = window.L.marker([lat, lon], {
-                icon: icono(),
-                draggable: true,
-                title: 'Ubicación del comercio',
-                alt: 'Ubicación del comercio'
+            marcador = mapas.marcador({ nombre: 'Ubicación del comercio', latitud: lat, longitud: lon }, {
+                draggable: true
             }).addTo(mapa);
             marcador.on('dragend', function () {
                 var posicion = marcador.getLatLng();
@@ -89,16 +76,11 @@
         }
     }
 
-    function iniciarMapa() {
-        var inicial = coordenadasActuales() || CENTRO;
-        mapa = window.L.map(contenedor, { scrollWheelZoom: false }).setView(inicial, coordenadasActuales() ? 16 : 13);
+    async function iniciarMapa() {
+        var inicial = coordenadasActuales();
+        mapa = await mapas.crear(contenedor, inicial || CENTRO, inicial ? 16 : 13);
 
-        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
-        }).addTo(mapa);
-
-        if (coordenadasActuales()) {
+        if (inicial) {
             colocarMarcador(inicial[0], inicial[1], false);
         }
 
@@ -141,39 +123,11 @@
         avisar('Haz clic en el mapa o arrastra el marcador para ajustar la ubicación.');
     }
 
-    function cargarRecurso(etiqueta, atributos) {
-        return new Promise(function (resolver, rechazar) {
-            var recurso = Object.assign(document.createElement(etiqueta), atributos);
-            recurso.onload = resolver;
-            recurso.onerror = rechazar;
-            document.head.append(recurso);
-        });
-    }
-
-    function cargarLeaflet() {
-        if (window.L) {
-            return Promise.resolve();
-        }
-        var estilo = document.createElement('link');
-        estilo.rel = 'stylesheet';
-        estilo.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-        estilo.crossOrigin = '';
-        document.head.append(estilo);
-
-        return cargarRecurso('script', {
-            src: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-            crossOrigin: ''
-        });
-    }
-
     contenedor.setAttribute('aria-busy', 'true');
-
-    cargarLeaflet().then(function () {
-        contenedor.removeAttribute('aria-busy');
-        iniciarMapa();
-    }).catch(function () {
-        contenedor.removeAttribute('aria-busy');
+    iniciarMapa().catch(function () {
         contenedor.hidden = true;
         avisar('No pudimos cargar el mapa. Escribe la latitud y la longitud a mano.', true);
+    }).finally(function () {
+        contenedor.removeAttribute('aria-busy');
     });
 })();

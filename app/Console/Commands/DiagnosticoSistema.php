@@ -13,7 +13,7 @@ class DiagnosticoSistema extends Command
 {
     protected $signature = 'sistema:diagnostico {--json : Devuelve el resultado en JSON}';
 
-    protected $description = 'Revisa la configuración, la conexión a MySQL y el estado del despliegue, y explica cómo corregir cada problema';
+    protected $description = 'Revisa la configuración, la conexión a la base de datos y el estado del despliegue, y explica cómo corregir cada problema';
 
     /** @var list<array{estado: string, tema: string, detalle: string, ayuda: string|null}> */
     private array $resultados = [];
@@ -78,7 +78,14 @@ class DiagnosticoSistema extends Command
             ? $this->agregar('ok', 'PHP', "versión {$version}")
             : $this->agregar('error', 'PHP', "versión {$version}", 'El proyecto requiere PHP 8.3 o superior.');
 
-        foreach (['pdo_mysql', 'zip', 'mbstring', 'xml', 'fileinfo', 'openssl', 'ctype', 'curl'] as $extension) {
+        $driver = config('database.connections.'.config('database.default').'.driver');
+        $pdo = match ($driver) {
+            'pgsql' => 'pdo_pgsql',
+            'sqlite' => 'pdo_sqlite',
+            default => 'pdo_mysql',
+        };
+
+        foreach ([$pdo, 'zip', 'mbstring', 'xml', 'fileinfo', 'openssl', 'ctype', 'curl'] as $extension) {
             extension_loaded($extension)
                 ? null
                 : $this->agregar(
@@ -138,15 +145,15 @@ class DiagnosticoSistema extends Command
         try {
             DB::connection()->getPdo();
             $version = DB::selectOne('select version() as v')->v ?? '';
-            $this->agregar('ok', 'Base de datos', "conectada a {$destino} (MySQL/MariaDB {$version})");
+            $this->agregar('ok', 'Base de datos', "conectada a {$destino} ({$version})");
 
             return true;
         } catch (Throwable $error) {
             $mensaje = $error->getMessage();
             [$causa, $ayuda] = match (true) {
-                str_contains($mensaje, '[2002]') || str_contains($mensaje, 'Connection refused') => [
-                    'no se pudo conectar: el servidor MySQL no responde',
-                    'Verifica que MySQL esté encendido y que DB_HOST y DB_PORT sean correctos.',
+                str_contains($mensaje, '[2002]') || str_contains($mensaje, '[08006]') || str_contains($mensaje, 'Connection refused') => [
+                    'no se pudo establecer la conexión con el servidor',
+                    'Verifica DB_HOST, DB_PORT, las credenciales y la configuración SSL.',
                 ],
                 str_contains($mensaje, '[1044]') || str_contains($mensaje, 'to database') => [
                     'la base no existe o el usuario no tiene permisos sobre ella',
@@ -165,8 +172,8 @@ class DiagnosticoSistema extends Command
                     'Reinicia MySQL y revisa max_allowed_packet y wait_timeout.',
                 ],
                 str_contains($mensaje, 'could not find driver') => [
-                    'falta el controlador pdo_mysql',
-                    'Activa extension=pdo_mysql en php.ini.',
+                    'falta el controlador PDO para la base configurada',
+                    'Habilita pdo_pgsql para PostgreSQL o pdo_mysql para MySQL.',
                 ],
                 default => ['error de conexión', 'Revisa storage/logs/laravel.log para ver el detalle.'],
             };

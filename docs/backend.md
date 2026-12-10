@@ -57,7 +57,7 @@ Para probar la entrada desde un navegador ya existe una vista base en `GET /inic
 | POST `/establecimientos/{id}/reportes` | Cuenta activa | 201 con `reporte`. Envía `descripcion` |
 | POST `/fotos` | Cuenta activa | 201 con `foto_url`. Envía `multipart/form-data` con `foto` JPG, PNG o WebP de máximo 4 MB |
 
-La búsqueda acepta `q` para nombre, dirección, parroquia, sector o cantón, además de los filtros `canton`, `parroquia`, `sector`, `tipo`, `categoria_id` y `recepcionProveedores`. Usa `parroquia` para una coincidencia exacta en ese campo. Para distancia usa `latitud`, `longitud` y opcionalmente `distancia_km` (radio máximo 500 km). Con origen, los resultados se ordenan por distancia. `distanciaKm` es una distancia en línea recta o `null` si falta ubicación. La interfaz puede obtener el origen por GPS con autorización o a partir de la dirección ingresada por el usuario. La ficha devuelve `como_llegar_url` para abrir Google Maps.
+La búsqueda acepta `q` para nombre, dirección, parroquia, sector o cantón, además de los filtros `canton`, `parroquia`, `sector`, `tipo`, `categoria_id` y `recepcionProveedores`. Usa `parroquia` para una coincidencia exacta en ese campo. Para distancia usa `latitud`, `longitud` y opcionalmente `distancia_km` (radio máximo 500 km). Con origen, los resultados se ordenan por distancia. `distanciaKm` es una distancia en línea recta o `null` si falta ubicación. La interfaz acepta un origen manual o la ubicación del navegador con permiso. La ficha devuelve `como_llegar_url` para abrir el punto o buscar la dirección en OpenStreetMap.
 
 Con `facetas=1`, la respuesta añade `totalDirectorio` (cantidad de comercios antes de aplicar la búsqueda y los filtros) y `facetas` con listas para `tipo`, `parroquia`, `categoria_id` y `recepcionProveedores`. Cada opción tiene `valor` como cadena y `cantidad` como entero. Las categorías activas también incluyen `nombre`. `interes_declarado` aparece solo cuando está autorizada su publicación y sus valores son `"1"` y `"0"`.
 
@@ -65,7 +65,7 @@ Cada conteo aplica el término, el radio y los filtros de los demás campos. Por
 
 Para paginar alfabéticamente envía `limite` (de 1 a 50), junto con los filtros. Si recibes `siguienteCursor`, pásalo al parámetro `cursor` de la siguiente consulta con los mismos filtros. `null` marca el final. El orden usa nombre e ID para distinguir nombres iguales. Las consultas con origen conservan el orden geográfico y pueden recuperar todas las coincidencias. Con `facetas=1`, `totalCoincidencias` y `totalReciben` corresponden al conjunto completo.
 
-Envía `modo=mapa` con los mismos filtros para obtener las fichas resumidas con coordenadas. Esta consulta mantiene todos los puntos del conjunto filtrado. El directorio solicita el mapa al abrir su pestaña y usa una solicitud separada para cargar Google Maps.
+Envía `modo=mapa` con los mismos filtros para obtener las fichas resumidas con coordenadas. Esta consulta mantiene todos los puntos del conjunto filtrado. El directorio solicita esos puntos por separado cuando la vista de mapa está visible.
 
 Con `PUBLICAR_INTERES_ENCUESTA=true`, la búsqueda ampliada y la ficha incluyen `interesDeclarado` con valor `true`, `false` o `null`. La búsqueda admite `interes_declarado=1` o `0`. Las respuestas desconocidas quedan fuera de ambos filtros. El valor predeterminado mantiene las respuestas privadas. Habilítalo para datos ficticios en desarrollo o cuando esté autorizada la publicación de la encuesta real. `recepcionProveedores` conserva el estado de recepción comercial.
 
@@ -162,7 +162,7 @@ Brandon puede convertir el Excel en lotes de hasta 100 fichas con el JSON de eje
 
 La consulta administrativa de candidatos muestra coincidencias por nombre, dirección o teléfono. La importación detiene filas con teléfono compartido o nombre y dirección coincidentes. En fichas sin dirección, usa nombre, tipo, parroquia y el teléfono disponible para detectar reintentos. La carga conserva los contactos como privados y asigna `por_confirmar` a la recepción. El Excel real se mantiene fuera de Git.
 
-Para probar las fotos en local, ejecuta `php artisan storage:link` y configura `APP_URL` con el origen de la app. El mapa requiere una clave válida de Google Maps en el entorno de la interfaz. [Autenticación Laravel](https://laravel.com/framework/docs/13.x/authentication) · [Almacenamiento Laravel](https://laravel.com/framework/docs/13.x/filesystem) · [Enlaces de Google Maps](https://developers.google.com/maps/documentation/urls/get-started)
+Para probar las fotos en local, ejecuta `php artisan storage:link` y configura `APP_URL` con el origen de la app. [Autenticación Laravel](https://laravel.com/framework/docs/13.x/authentication) · [Almacenamiento Laravel](https://laravel.com/framework/docs/13.x/filesystem)
 
 ## Rendimiento en MySQL
 

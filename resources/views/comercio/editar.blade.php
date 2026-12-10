@@ -111,6 +111,7 @@
     </section>
 
     @push('styles')
+        <link rel="stylesheet" href="{{ asset('css/mapas.css') }}">
         <style>
             .mapa-ubicacion {
                 height: 20rem;
@@ -133,6 +134,7 @@
     @endpush
 
     @push('scripts')
-        <script src="{{ asset('js/ubicacion-comercio.js') }}" defer></script>
+        <script src="{{ asset('js/mapas.js') }}" defer></script>
+        <script src="{{ asset('js/ubicacion-comercio.js') }}?v=2" defer></script>
     @endpush
 </x-layout>

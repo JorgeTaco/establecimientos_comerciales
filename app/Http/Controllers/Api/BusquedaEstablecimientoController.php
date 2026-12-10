@@ -99,13 +99,7 @@ class BusquedaEstablecimientoController
     private function consultaBase(array $filtros): Builder
     {
         $base = Establecimiento::query()
-            ->when($filtros['q'] ?? null, function ($q, $texto) {
-                $patron = '%'.$texto.'%';
-                $q->where(fn ($query) => $query->whereLike('nombre', $patron)
-                    ->orWhereLike('parroquia', $patron)
-                    ->orWhereHas('perfilComercial', fn ($p) => $p
-                        ->whereLike('direccion', $patron)->orWhereLike('sector', $patron)->orWhereLike('canton', $patron)));
-            })
+            ->when($filtros['q'] ?? null, fn ($q, $texto) => $q->coincideConTexto($texto))
             ->when($filtros['canton'] ?? null, fn ($q, $canton) => $q->whereHas('perfilComercial', fn ($p) => $p->where('canton', $canton)))
             ->when($filtros['sector'] ?? null, fn ($q, $sector) => $q->where(fn ($p) => $p->where('parroquia', $sector)
                 ->orWhereHas('perfilComercial', fn ($perfil) => $perfil->where('sector', $sector))))

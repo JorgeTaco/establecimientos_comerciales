@@ -168,15 +168,7 @@ class AdministracionController
 
         $consulta = Establecimiento::query()
             ->with('perfilComercial')
-            ->when($datos['q'] ?? null, function ($q, $texto) {
-                $patron = '%'.$texto.'%';
-                $q->where(fn ($sub) => $sub->whereLike('nombre', $patron)
-                    ->orWhereLike('parroquia', $patron)
-                    ->orWhereHas('perfilComercial', fn ($p) => $p
-                        ->whereLike('direccion', $patron)
-                        ->orWhereLike('sector', $patron)
-                        ->orWhereLike('canton', $patron)));
-            })
+            ->when($datos['q'] ?? null, fn ($q, $texto) => $q->coincideConTexto($texto))
             ->when($datos['recepcion'] ?? null, fn ($q, $estado) => $q->where('recepcion_proveedores', $estado))
             ->when(($datos['verificacion'] ?? null) === 'verificado',
                 fn ($q) => $q->whereHas('perfilComercial', fn ($p) => $p->whereNotNull('verificado_en')))

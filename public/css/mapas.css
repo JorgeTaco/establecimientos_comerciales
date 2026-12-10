@@ -1,0 +1,79 @@
+.mapalacteo-pin {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 2px solid #fff;
+    border-radius: 50% 50% 50% 12%;
+    color: #fff;
+    font-size: .75rem;
+    font-weight: 800;
+    box-shadow: 0 2px 7px #0a192f66;
+}
+
+.mapalacteo-teselas {
+    max-width: 18rem;
+    padding: .5rem .7rem;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-chico);
+    color: var(--tinta);
+    background: var(--superficie);
+}
+
+.mapa-como-llegar {
+    min-height: 16rem;
+    height: min(33vh, 21rem);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-chico);
+    isolation: isolate;
+}
+
+.panel-ruta {
+    display: grid;
+    flex: none;
+    gap: .6rem;
+    margin-top: .7rem;
+    padding: .75rem;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-chico);
+    background: var(--superficie);
+}
+
+.panel-ruta__cabecera, .panel-ruta__acciones, .panel-ruta__resumen {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.panel-ruta__cabecera { justify-content: space-between; }
+.panel-ruta__cabecera h3 { font-size: .98rem; margin: 0; }
+.panel-ruta__resumen, .panel-ruta .pista { margin: 0; }
+.panel-ruta__resumen { gap: 1rem; font-size: .85rem; }
+.panel-ruta__resumen dd { margin: 0; font-weight: 700; }
+
+@media (min-width: 64rem) {
+    .directorio-explorador .mapa__lienzo { min-height: 11rem; }
+}
+
+.mapalacteo-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem .8rem;
+    margin: 0 0 .65rem;
+    padding: 0;
+    list-style: none;
+    color: var(--tinta-suave);
+    font-size: .78rem;
+}
+
+.mapalacteo-leyenda:empty { display: none; }
+.mapalacteo-leyenda li { display: inline-flex; align-items: center; gap: .3rem; }
+.mapalacteo-leyenda .mapalacteo-pin {
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    border: 0;
+    box-shadow: none;
+    font-size: .67rem;
+}

@@ -15,10 +15,7 @@
     <link rel="stylesheet" href="{{ asset('css/establecimientos.css') }}">
     <link rel="stylesheet" href="{{ asset('css/navegacion.css') }}">
     <link rel="stylesheet" href="{{ asset('css/tema.css') }}">
-    <link
-        rel="stylesheet"
-        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    />
+    <link rel="stylesheet" href="{{ asset('css/mapas.css') }}">
 </head>
 <body class="directorio directorio--aplicacion">
     <a class="salto-contenido" href="#contenido-principal">Saltar al contenido</a>
@@ -196,11 +193,12 @@
 
             <section class="mapa" id="vista-mapa" role="tabpanel" aria-labelledby="boton-mapa" hidden>
                 <div class="seccion__cabecera">
-                    <h2 class="seccion__titulo" id="mapa-titulo">Mapa de comercios</h2>
+                    <h2 class="seccion__titulo" id="mapa-titulo" tabindex="-1">Mapa de comercios</h2>
                     <p class="seccion__nota" id="mapa-nota"></p>
                 </div>
 
-                <button type="button" class="boton boton--secundario" id="cargar-mapa" aria-controls="mapa" hidden>Mostrar mapa</button>
+                <ul class="mapalacteo-leyenda" data-leyenda-mapa aria-label="Leyenda: tipos de establecimiento"></ul>
+                <button type="button" class="boton boton--secundario" id="cargar-mapa" aria-controls="mapa" hidden>Reintentar mapa</button>
                 <div id="mapa" class="mapa__lienzo" role="region" aria-label="Mapa de establecimientos con coordenadas" hidden></div>
 
                 <div id="mapa-aviso" class="mapa__aviso">
@@ -209,28 +207,7 @@
                     <ul id="mapa-ubicados" class="mapa__lista"></ul>
                 </div>
 
-                {{-- Panel de detalles de la ruta (se muestra al calcular "Cómo llegar") --}}
-                <div id="panel-ruta" class="panel-ruta" hidden>
-                    <button type="button" class="panel-ruta__cerrar" id="cerrar-ruta" aria-label="Cerrar ruta">✕</button>
-                    <div class="panel-ruta__resumen">
-                        <h3 class="panel-ruta__titulo">Ruta al comercio</h3>
-                        <div class="panel-ruta__datos">
-                            <div class="panel-ruta__dato">
-                                <span class="panel-ruta__etiqueta">Distancia</span>
-                                <span class="panel-ruta__valor" id="ruta-distancia">—</span>
-                            </div>
-                            <div class="panel-ruta__dato">
-                                <span class="panel-ruta__etiqueta">Tiempo estimado</span>
-                                <span class="panel-ruta__valor" id="ruta-tiempo">—</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="panel-ruta__pasos" id="panel-ruta-pasos">
-                        <h4 class="panel-ruta__subtitulo">Instrucciones paso a paso</h4>
-                        <ul class="panel-ruta__lista-pasos" id="ruta-lista-pasos"></ul>
-                    </div>
-                    <button type="button" class="boton boton--secundario panel-ruta__boton-cerrar" id="cerrar-ruta-boton">Cerrar ruta</button>
-                </div>
+                <x-panel-ruta id="panel-ruta" />
             </section>
         </div>
 
@@ -274,8 +251,7 @@
     </aside>
 
     {{--
-        Puente entre Laravel y el JavaScript. Aquí van las rutas y las claves que
-        el navegador no puede leer desde .env.
+        Rutas que usa el directorio para consultar el backend.
     --}}
     <script>
         window.ESTABLECIMIENTOS = {
@@ -287,8 +263,9 @@
     </script>
 
     <script src="{{ asset('js/datos-establecimientos.js') }}?v=3" defer></script>
-    <script src="{{ asset('js/establecimientos.js') }}?v=3" defer></script>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+    <script src="{{ asset('js/mapas.js') }}" data-ruta-url="{{ config('mapas.ruta_url') }}" defer></script>
+    <script src="{{ asset('js/establecimientos.js') }}?v=4" defer></script>
+    <script src="{{ asset('js/pwa.js') }}" defer></script>
 </body>
 </html>
 @endif

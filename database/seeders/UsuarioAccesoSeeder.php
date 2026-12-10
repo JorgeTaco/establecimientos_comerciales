@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 class UsuarioAccesoSeeder extends Seeder
 {
     /**
-     * Crea o actualiza las cuentas base de acceso por rol de forma idempotente.
+     * Crea las cuentas de acceso por rol que todavía no existen.
      */
     public function run(): void
     {
@@ -35,6 +35,10 @@ class UsuarioAccesoSeeder extends Seeder
 
         foreach ($cuentas as $datos) {
             $usuario = User::query()->firstOrNew(['email' => $datos['email']]);
+            if ($usuario->exists) {
+                continue;
+            }
+
             $usuario->name = $datos['name'];
             $usuario->password = $datos['password'];
             $usuario->rol = $datos['rol'];

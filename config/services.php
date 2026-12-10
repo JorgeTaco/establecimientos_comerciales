@@ -40,4 +40,10 @@ return [
         'map_id' => env('GOOGLE_MAPS_MAP_ID'),
     ],
 
+    'supabase' => [
+        'url' => env('SUPABASE_URL'),
+        'service_key' => env('SUPABASE_SERVICE_KEY'),
+        'bucket' => env('SUPABASE_STORAGE_BUCKET', 'fotos'),
+    ],
+
 ];
