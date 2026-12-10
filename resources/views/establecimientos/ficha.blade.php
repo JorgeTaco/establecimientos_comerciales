@@ -51,6 +51,7 @@
                 @elseif ($establecimiento['como_llegar_url'] ?? null)
                     <a class="boton boton--secundario" href="{{ $establecimiento['como_llegar_url'] }}" target="_blank" rel="noopener noreferrer">Buscar dirección</a>
                 @endif
+                <a href="{{ route('establecimientos.pdf', $establecimiento['id']) }}" class="boton boton--secundario">Descargar ficha PDF</a>
                 @if (auth()->user()?->rol === 'administrador' && auth()->user()->suspendido_en === null)
                     <a href="{{ route('comercio.editar', $establecimiento['id']) }}" class="boton boton--secundario">Editar ficha y ubicación</a>
                     <form method="post" action="{{ route('admin.verificar', $establecimiento['id']) }}">

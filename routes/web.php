@@ -14,6 +14,8 @@ Route::view('/evaluacion', 'evaluacion')->name('evaluacion');
 Route::view('/establecimientos', 'establecimientos.index')->name('establecimientos.index');
 Route::get('/establecimientos/{establecimiento}', [FichaController::class, 'show'])
     ->whereNumber('establecimiento')->name('establecimientos.ficha');
+Route::get('/establecimientos/{establecimiento}/pdf', [FichaController::class, 'pdf'])
+    ->whereNumber('establecimiento')->name('establecimientos.pdf');
 Route::get('/catalogos/{token}', [ProductoController::class, 'catalogo'])->whereUuid('token')->name('catalogos.publico');
 
 Route::middleware('guest')->group(function () {
