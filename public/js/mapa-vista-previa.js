@@ -25,9 +25,35 @@
         const nombre = document.createElement('strong');
         const detalle = document.createElement('p');
         nombre.textContent = comercio.nombre;
-        detalle.textContent = [comercio.parroquia, comercio.estadoEtiqueta].filter(Boolean).join(' · ');
+        detalle.textContent = [comercio.tipoEtiqueta || comercio.tipo, comercio.parroquia, comercio.estadoEtiqueta].filter(Boolean).join(' · ');
         contenido.append(nombre, detalle);
         return contenido;
+    }
+
+    const TIPOS = {
+        tienda: { color: '#2563eb', etiqueta: 'T' },
+        minimercado: { color: '#0d9488', etiqueta: 'M' },
+        supermercado: { color: '#d97706', etiqueta: 'S' },
+        distribuidor: { color: '#7c3aed', etiqueta: 'D' },
+        panaderia: { color: '#db2777', etiqueta: 'P' }
+    };
+    const OTRO = { color: '#64748b', etiqueta: '?' };
+
+    function estilo(comercio) {
+        return TIPOS[comercio.tipo] || OTRO;
+    }
+
+    function iconoLeaflet(comercio) {
+        const e = estilo(comercio);
+        return window.L.divIcon({
+            className: '',
+            html: '<span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:'
+                + e.color + ';border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)">'
+                + '<b style="transform:rotate(45deg);color:#fff;font:700 12px/1 \'Segoe UI\',Arial,sans-serif">' + e.etiqueta + '</b></span>',
+            iconSize: [28, 28],
+            iconAnchor: [14, 28],
+            popupAnchor: [0, -30]
+        });
     }
 
     async function crearMapaLibre() {
@@ -53,8 +79,11 @@
                 vista.invalidateSize({ pan: false });
                 marcadores.clearLayers();
                 comercios.forEach(function (comercio) {
-                    leaflet.marker([comercio.latitud, comercio.longitud], { title: comercio.nombre, alt: comercio.nombre })
-                        .bindPopup(ficha(comercio)).addTo(marcadores);
+                    leaflet.marker([comercio.latitud, comercio.longitud], {
+                        icon: iconoLeaflet(comercio),
+                        title: comercio.nombre,
+                        alt: comercio.nombre
+                    }).bindPopup(ficha(comercio)).addTo(marcadores);
                 });
                 if (comercios.length) {
                     vista.fitBounds(marcadores.getBounds(), { padding: [28, 28], maxZoom: 15, animate: false });
@@ -103,7 +132,20 @@
                 marcadores = comercios.map(function (comercio) {
                     const posicion = { lat: comercio.latitud, lng: comercio.longitud };
                     limites.extend(posicion);
-                    const marcador = new google.marker.AdvancedMarkerElement({ map: vista, position: posicion, title: comercio.nombre });
+                    const e = estilo(comercio);
+                    const pin = new google.marker.PinElement({
+                        background: e.color,
+                        borderColor: '#ffffff',
+                        glyphColor: '#ffffff',
+                        glyph: e.etiqueta,
+                        scale: 1.05
+                    });
+                    const marcador = new google.marker.AdvancedMarkerElement({
+                        map: vista,
+                        position: posicion,
+                        title: comercio.nombre,
+                        content: pin.element
+                    });
                     marcador.addListener('click', function () {
                         ventana.setContent(ficha(comercio));
                         ventana.open({ map: vista, anchor: marcador });

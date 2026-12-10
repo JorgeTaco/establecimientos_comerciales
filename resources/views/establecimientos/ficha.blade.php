@@ -10,7 +10,12 @@
                 <p>{{ collect([$establecimiento['tipoEtiqueta'] ?? null, $establecimiento['parroquia'] ?? null])->filter()->implode(' · ') }}</p>
                 <h1 id="nombre-comercio">{{ $establecimiento['nombre'] ?? 'Comercio' }}</h1>
                 @if ($establecimiento['verificado_en'] ?? null)
-                    <p class="sello sello--ok">Ficha verificada el {{ $establecimiento['verificado_en'] }}</p>
+                    <p class="sello sello--ok">Información verificada el {{ \Illuminate\Support\Carbon::parse($establecimiento['verificado_en'])->format('d/m/Y') }}</p>
+                @else
+                    <p class="sello sello--aviso">Información pendiente de verificación</p>
+                @endif
+                @if ($establecimiento['actualizado_en'] ?? null)
+                    <p class="pista">Última actualización: {{ \Illuminate\Support\Carbon::parse($establecimiento['actualizado_en'])->format('d/m/Y') }}</p>
                 @endif
             </div>
         </div>
@@ -52,6 +57,10 @@
             <section class="tarjeta perfil-comercio__bloque">
                 <h2>Ubicación y categorías</h2>
                 <div class="ficha__rejilla">
+                    <div class="ficha__dato">
+                        <p class="ficha__etiqueta">Tipo de comercio</p>
+                        <p class="ficha__valor">{{ $establecimiento['tipoEtiqueta'] ?? 'No registrado' }}</p>
+                    </div>
                     <div class="ficha__dato">
                         <p class="ficha__etiqueta">Dirección</p>
                         <p class="ficha__valor">{{ $establecimiento['direccion'] ?? 'No registrada' }}</p>
@@ -128,20 +137,30 @@
                         <p class="ficha__etiqueta">Decisión de compra</p>
                         <p class="ficha__valor">{{ $establecimiento['decisionEtiqueta'] ?? 'No definida' }}</p>
                     </div>
+                    <div class="ficha__dato ficha__dato--ancho">
+                        <p class="ficha__etiqueta">Requisitos de ingreso</p>
+                        <p class="ficha__valor">{{ $establecimiento['requisitos'] ?? 'No definidos' }}</p>
+                    </div>
+                    <div class="ficha__dato ficha__dato--ancho">
+                        <p class="ficha__etiqueta">Condiciones de devolución</p>
+                        <p class="ficha__valor">{{ $establecimiento['devoluciones'] ?? 'No definidas' }}</p>
+                    </div>
                 </div>
             </section>
 
 
             @php
                 $contacto = $establecimiento['contacto'] ?? null;
+                $canalesEtiquetas = ['telefono' => 'Teléfono', 'whatsapp' => 'WhatsApp', 'email' => 'Correo'];
             @endphp
             @if ($contacto)
                 <section class="tarjeta perfil-comercio__bloque">
                     <h2>Contacto autorizado</h2>
+                    <p class="pista">El comercio autorizó publicar estos datos para presentar propuestas.</p>
                     <div class="ficha__rejilla">
                         @if ($contacto['nombre'] ?? null)
                             <div class="ficha__dato ficha__dato--ancho">
-                                <p class="ficha__etiqueta">Persona</p>
+                                <p class="ficha__etiqueta">Persona o área responsable</p>
                                 <p class="ficha__valor">{{ $contacto['nombre'] }}</p>
                             </div>
                         @endif
@@ -159,14 +178,32 @@
                         @endif
                         @if ($contacto['canales'] ?? null)
                             <div class="ficha__dato ficha__dato--ancho">
-                                <p class="ficha__etiqueta">Canales</p>
+                                <p class="ficha__etiqueta">Canales autorizados</p>
                                 <div class="ficha__chips">
                                     @forelse ($contacto['canales'] as $canal)
-                                        <span class="chip chip--dato">{{ $canal }}</span>
+                                        <span class="chip chip--dato">{{ $canalesEtiquetas[$canal] ?? $canal }}</span>
                                     @empty
                                     @endforelse
                                 </div>
                             </div>
+                        @endif
+                    </div>
+
+                    @php
+                        $soloDigitos = preg_replace('/\D+/', '', (string) ($contacto['telefono'] ?? ''));
+                        $whatsapp = $soloDigitos !== '' && str_starts_with($soloDigitos, '0')
+                            ? '593'.substr($soloDigitos, 1)
+                            : $soloDigitos;
+                    @endphp
+                    <div class="perfil-comercio__acciones">
+                        @if (in_array('whatsapp', $contacto['canales'] ?? [], true) && $whatsapp !== '')
+                            <a class="boton" href="https://wa.me/{{ $whatsapp }}" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
+                        @endif
+                        @if ($contacto['telefono'] ?? null)
+                            <a class="boton boton--secundario" href="tel:{{ $contacto['telefono'] }}">Llamar</a>
+                        @endif
+                        @if ($contacto['email'] ?? null)
+                            <a class="boton boton--secundario" href="mailto:{{ $contacto['email'] }}">Enviar correo</a>
                         @endif
                     </div>
                 </section>

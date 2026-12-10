@@ -15,6 +15,11 @@
     <link rel="stylesheet" href="{{ asset('css/establecimientos.css') }}">
     <link rel="stylesheet" href="{{ asset('css/navegacion.css') }}">
     <link rel="stylesheet" href="{{ asset('css/tema.css') }}">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('iconos/apple-touch-icon.png') }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Establecimientos">
 </head>
 <body class="directorio directorio--aplicacion">
     <a class="salto-contenido" href="#contenido-principal">Saltar al contenido</a>
@@ -195,6 +200,14 @@
                     <h2 class="seccion__titulo" id="mapa-titulo">Mapa de comercios</h2>
                     <p class="seccion__nota" id="mapa-nota"></p>
                 </div>
+                <ul class="mapa__leyenda" aria-label="Color de cada tipo de comercio en el mapa">
+                    <li><span class="mapa__punto" style="--punto:#2563eb" aria-hidden="true">T</span> Tienda</li>
+                    <li><span class="mapa__punto" style="--punto:#0d9488" aria-hidden="true">M</span> Minimercado</li>
+                    <li><span class="mapa__punto" style="--punto:#d97706" aria-hidden="true">S</span> Supermercado</li>
+                    <li><span class="mapa__punto" style="--punto:#7c3aed" aria-hidden="true">D</span> Distribuidor</li>
+                    <li><span class="mapa__punto" style="--punto:#db2777" aria-hidden="true">P</span> Panadería</li>
+                    <li><span class="mapa__punto" style="--punto:#64748b" aria-hidden="true">?</span> Otro</li>
+                </ul>
 
                 <button type="button" class="boton boton--secundario" id="cargar-mapa" aria-controls="mapa" hidden>Mostrar mapa</button>
                 <div id="mapa" class="mapa__lienzo" role="region" aria-label="Mapa de establecimientos con coordenadas" hidden></div>
@@ -263,6 +276,7 @@
 
     <script src="{{ asset('js/datos-establecimientos.js') }}" defer></script>
     <script src="{{ asset('js/establecimientos.js') }}" defer></script>
+    <script src="{{ asset('js/pwa.js') }}" defer></script>
 </body>
 </html>
 @endif

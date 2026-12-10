@@ -83,7 +83,7 @@ Crea una base MySQL separada llamada `establecimientos_comerciales_test` con per
 php artisan test
 ```
 
-Consulta las [pantallas y sus rutas](docs/frontend.md), el [contrato de la API](docs/backend.md) y la [guía de importación](datos/README.md).
+Consulta las [pantallas y sus rutas](docs/frontend.md), el [contrato de la API](docs/backend.md) y la [guía de importación](datos/README.md). Para la entrega, revisa los [costos de operación](docs/costos.md) y la [propiedad y el mantenimiento](docs/entrega-propiedad.md).
 
 ### Google Maps
 

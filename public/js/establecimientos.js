@@ -118,6 +118,32 @@
         return conocido.indexOf(tipo) === -1 ? 'avatar--otro' : 'avatar--' + tipo;
     }
 
+    var TIPOS_MAPA = {
+        tienda: { color: '#2563eb', etiqueta: 'T' },
+        minimercado: { color: '#0d9488', etiqueta: 'M' },
+        supermercado: { color: '#d97706', etiqueta: 'S' },
+        distribuidor: { color: '#7c3aed', etiqueta: 'D' },
+        panaderia: { color: '#db2777', etiqueta: 'P' }
+    };
+    var TIPO_MAPA_OTRO = { color: '#64748b', etiqueta: '?' };
+
+    function estiloMapa(tipo) {
+        return TIPOS_MAPA[tipo] || TIPO_MAPA_OTRO;
+    }
+
+    function tituloMarcador(item) {
+        return item.tipoEtiqueta ? item.nombre + ' · ' + item.tipoEtiqueta : item.nombre;
+    }
+
+    function iconoMapa(estilo) {
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="48" viewBox="0 0 36 48">'
+            + '<path d="M18 47s16-16.5 16-27A16 16 0 0 0 2 20c0 10.5 16 27 16 27Z" fill="' + estilo.color + '" stroke="#ffffff" stroke-width="2"/>'
+            + '<text x="18" y="24" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff">' + estilo.etiqueta + '</text>'
+            + '</svg>';
+
+        return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
     function etiquetaEstado(item) {
         return crear('span', 'estado estado--' + item.estadoTono, item.estadoEtiqueta);
     }
@@ -929,11 +955,20 @@
         contenido.append(crear('strong', null, item.nombre), crear('p', null, identificacion),
             crear('p', null, item.estadoEtiqueta), acciones);
         var ventana = new window.google.maps.InfoWindow({ content: contenido });
+        var estilo = estiloMapa(item.tipo);
 
         if (estado.marcadoresAvanzados) {
+            var pin = new window.google.maps.marker.PinElement({
+                background: estilo.color,
+                borderColor: '#ffffff',
+                glyphColor: '#ffffff',
+                glyph: estilo.etiqueta,
+                scale: 1.05
+            });
             var avanzado = new window.google.maps.marker.AdvancedMarkerElement({
                 position: posicion,
-                title: item.nombre
+                title: tituloMarcador(item),
+                content: pin.element
             });
             avanzado.addListener('click', function () {
                 ventana.open({ map: estado.mapa, anchor: avanzado });
@@ -943,7 +978,12 @@
 
         var clasico = new window.google.maps.Marker({
             position: posicion,
-            title: item.nombre
+            title: tituloMarcador(item),
+            icon: {
+                url: iconoMapa(estilo),
+                scaledSize: new window.google.maps.Size(36, 48),
+                anchor: new window.google.maps.Point(18, 48)
+            }
         });
         clasico.addListener('click', function () {
             ventana.open({ map: estado.mapa, anchor: clasico });

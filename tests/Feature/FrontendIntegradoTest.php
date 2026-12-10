@@ -103,4 +103,29 @@ class FrontendIntegradoTest extends TestCase
         $this->assertDatabaseHas('establecimientos', ['nombre' => 'Tienda nueva', 'recepcion_proveedores' => 'por_confirmar']);
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
+
+    public function test_administrador_lista_establecimientos_y_verifica_una_ficha(): void
+    {
+        $admin = User::factory()->create(['rol' => 'administrador']);
+        $pendiente = Establecimiento::query()->create([
+            'nombre' => 'Tienda pendiente', 'tipo' => 'tienda', 'parroquia' => 'Mulaló',
+        ]);
+        $pendiente->perfilComercial()->create(['direccion' => 'Calle 1']);
+        $verificada = Establecimiento::query()->create([
+            'nombre' => 'Tienda verificada', 'tipo' => 'minimercado', 'parroquia' => 'Tanicuchí',
+        ]);
+        $verificada->perfilComercial()->create(['verificado_en' => now()]);
+
+        $this->actingAs($admin)->getJson('/api/admin/establecimientos?verificacion=pendiente')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('establecimientos.0.nombre', 'Tienda pendiente')
+            ->assertJsonPath('establecimientos.0.tieneUbicacion', false)
+            ->assertJsonMissingPath('establecimientos.0.contacto');
+
+        $this->postJson('/api/admin/establecimientos/'.$pendiente->id.'/verificar')->assertOk();
+        $this->assertNotNull($pendiente->perfilComercial->refresh()->verificado_en);
+
+        $this->actingAs(User::factory()->create())->getJson('/api/admin/establecimientos')->assertForbidden();
+    }
 }

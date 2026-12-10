@@ -271,7 +271,115 @@
         if (!resultado.simulacion) cargarIndicadores();
     });
 
+    // ------------------------------------------------- establecimientos (admin)
+
+    let paginaEstablecimientos = 1;
+
+    function mostrarEstablecimiento(comercio, lista) {
+        const articulo = nodo('article');
+        articulo.style.cssText = 'padding:0.8rem 0; border-bottom:1px solid var(--borde);';
+        const titulo = nodo('strong', comercio.nombre);
+        const meta = nodo('p', [comercio.tipo, comercio.parroquia, comercio.direccion].filter(Boolean).join(' · '));
+        meta.className = 'pista';
+        const estado = nodo('p');
+        estado.className = 'pista';
+        const recepcion = ETIQUETAS[comercio.recepcionProveedores] || 'Por confirmar';
+        estado.textContent = recepcion
+            + (comercio.verificadoEn ? ' · Verificada' : ' · Pendiente de verificación')
+            + (comercio.tieneUbicacion ? ' · Con ubicación' : ' · Sin ubicación');
+
+        const acciones = nodo('div');
+        acciones.className = 'fila fila--acciones';
+        const ficha = nodo('a', 'Ver ficha');
+        ficha.href = '/establecimientos/' + encodeURIComponent(comercio.id);
+        ficha.className = 'boton boton--secundario';
+        const editar = nodo('a', 'Editar y ubicar');
+        editar.href = '/comercio/establecimientos/' + encodeURIComponent(comercio.id) + '/editar';
+        editar.className = 'boton boton--secundario';
+        acciones.append(ficha, editar);
+
+        if (!comercio.verificadoEn) {
+            const verificar = boton('Verificar ficha');
+            verificar.onclick = () => controlar('establecimientos', async (aviso) => {
+                verificar.disabled = true;
+                await solicitar('/establecimientos/' + comercio.id + '/verificar', 'POST');
+                aviso.textContent = 'Ficha verificada.';
+                await cargarEstablecimientos(paginaEstablecimientos);
+            }).finally(() => { verificar.disabled = false; });
+            acciones.append(verificar);
+        }
+
+        articulo.append(titulo, meta, estado, acciones);
+        lista.append(articulo);
+    }
+
+    async function cargarEstablecimientos(pagina = 1) {
+        paginaEstablecimientos = pagina;
+        const formulario = document.getElementById('filtrar-establecimientos');
+        const parametros = new URLSearchParams({ page: String(pagina) });
+        for (const campo of ['q', 'recepcion', 'verificacion']) {
+            const valor = formulario.elements[campo].value.trim();
+            if (valor) parametros.set(campo, valor);
+        }
+        const respuesta = await solicitar('/establecimientos?' + parametros);
+        const lista = document.querySelector('#establecimientos [data-lista]');
+        const controles = document.querySelector('#establecimientos [data-paginacion]');
+        lista.replaceChildren();
+        for (const comercio of respuesta.establecimientos) mostrarEstablecimiento(comercio, lista);
+        if (!respuesta.establecimientos.length) lista.append(nodo('p', 'No hay establecimientos con esos filtros.'));
+
+        const anterior = boton('Anterior');
+        const siguiente = boton('Siguiente');
+        const meta = respuesta.meta || {};
+        anterior.disabled = pagina <= 1;
+        siguiente.disabled = pagina >= (meta.paginas || 1);
+        anterior.onclick = () => controlar('establecimientos', () => cargarEstablecimientos(pagina - 1));
+        siguiente.onclick = () => controlar('establecimientos', () => cargarEstablecimientos(pagina + 1));
+        controles.replaceChildren(anterior, siguiente,
+            nodo('span', 'Página ' + (meta.pagina || 1) + ' de ' + (meta.paginas || 1) + ' · ' + (meta.total || 0) + ' comercios'));
+    }
+
+    document.getElementById('filtrar-establecimientos').addEventListener('submit', evento => {
+        evento.preventDefault();
+        controlar('establecimientos', () => cargarEstablecimientos(1));
+    });
+
+    enviar(document.getElementById('comprobar-duplicados'), 'establecimientos', async estado => {
+        const formulario = document.getElementById('comprobar-duplicados');
+        const cuerpo = {
+            nombre: formulario.elements.nombre.value.trim(),
+            tipo: formulario.elements.tipo.value.trim(),
+            parroquia: formulario.elements.parroquia.value.trim(),
+            perfil: {
+                direccion: formulario.elements.direccion.value.trim() || null,
+                contacto_telefono: formulario.elements.telefono.value.trim() || null,
+            },
+        };
+        const { candidatos } = await solicitar('/establecimientos/duplicados', 'POST', cuerpo);
+        const caja = document.getElementById('duplicados-resultado');
+        const local = document.getElementById('duplicados-estado');
+        caja.replaceChildren();
+        if (!candidatos || !candidatos.length) {
+            caja.append(nodo('p', 'No se encontraron coincidencias con esos datos.'));
+            local.textContent = 'Sin coincidencias.';
+            estado.textContent = 'Sin coincidencias.';
+            return;
+        }
+        const lista = nodo('ul');
+        for (const id of candidatos) {
+            const item = nodo('li');
+            const enlace = nodo('a', 'Posible coincidencia: ficha #' + id);
+            enlace.href = '/establecimientos/' + encodeURIComponent(id);
+            item.append(enlace);
+            lista.append(item);
+        }
+        caja.append(lista);
+        local.textContent = candidatos.length + (candidatos.length === 1 ? ' posible coincidencia.' : ' posibles coincidencias.');
+        estado.textContent = local.textContent;
+    });
+
     cargarIndicadores();
+    controlar('establecimientos', () => cargarEstablecimientos(1));
     controlar('categorias', mostrarCategorias);
     controlar('usuarios', () => cargarPagina('usuarios', mostrarUsuario));
     controlar('reportes', () => cargarPagina('reportes', mostrarReporte));

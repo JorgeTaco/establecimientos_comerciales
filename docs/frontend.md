@@ -11,8 +11,8 @@ Blade sirve las pantallas y el JavaScript consume la [API de Laravel](backend.md
 | `/productos` | Emprendedor | Alta, edición, archivo, PDF, comercios compatibles y enlace revocable del catálogo. |
 | `/catalogos/{token}` | Público con enlace | Catálogo compartido con productos activos. |
 | `/oportunidades` | Emprendedor | Seguimiento, notas privadas, próxima gestión, condiciones y propuestas enviadas. |
-| `/comercio/establecimientos`, `/propuestas-recibidas` | Comercio | Fichas propias y respuesta a propuestas de los comercios a cargo. |
-| `/admin/indicadores` | Administrador | Indicadores, categorías, usuarios, reportes e importación. |
+| `/comercio/establecimientos`, `/propuestas-recibidas` | Comercio | Fichas propias, selección de ubicación en el mapa y respuesta a propuestas de los comercios a cargo. |
+| `/admin/indicadores` | Administrador | Indicadores, establecimientos (verificación y duplicados), categorías, usuarios, reportes e importación. |
 | `/admin/encuestas` | Administrador | Filas originales de las cargas archivadas, estado de importación y acceso a las fichas guardadas. |
 
 La barra principal muestra el directorio, la evaluación y las secciones disponibles según el rol. En las demás pantallas, **Volver** lleva a la sección anterior de la ruta, incluso al abrir un enlace directo. Al regresar desde una ficha, la búsqueda y los filtros públicos se conservan si la ficha se abrió desde el directorio.
@@ -25,7 +25,9 @@ La búsqueda, los filtros generales, el orden y la vista seleccionada se conserv
 
 **Mostrar más comercios** carga la siguiente página cuando el orden es alfabético y la búsqueda no tiene un origen geográfico. Los conteos abarcan la búsqueda completa. El mapa solicita sus puntos por separado.
 
-Desde **Mapa** puedes abrir una ficha o consultar **Cómo llegar** para cada comercio con coordenadas. **Mostrar mapa** carga Google Maps bajo demanda. También puedes cambiar entre **Lista** y **Mapa** con las flechas del teclado.
+Desde **Mapa** puedes abrir una ficha o consultar **Cómo llegar** para cada comercio con coordenadas. **Mostrar mapa** carga Google Maps bajo demanda. También puedes cambiar entre **Lista** y **Mapa** con las flechas del teclado. Los marcadores usan un color y una letra por tipo de comercio (tienda, minimercado, supermercado, distribuidor, panadería y otro), con una leyenda visible.
+
+La aplicación es instalable como PWA. Incluye `manifest.webmanifest`, iconos de 192 y 512 px, un service worker que guarda solo recursos estáticos y la página `offline.html`, y un selector de ubicación con Leaflet y OpenStreetMap en la edición de fichas. Las rutas de la API y del panel administrativo siempre se consultan en la red.
 
 Para preparar un catálogo ficticio opcional, crea `emprendedor@ejemplo.test` mediante `php artisan usuario:crear` y ejecuta `php artisan db:seed --class=UsuarioProductoSeeder` después de cargar los comercios de ejemplo.
 

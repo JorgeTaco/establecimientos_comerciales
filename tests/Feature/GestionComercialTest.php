@@ -177,6 +177,23 @@ class GestionComercialTest extends TestCase
         $this->getJson('/api/establecimientos')->assertOk()->assertJsonMissingPath('establecimientos.1.interesDeclarado');
     }
 
+    public function test_comercio_edita_su_ficha_con_selector_de_ubicacion(): void
+    {
+        $comercio = User::factory()->create(['rol' => 'comercio']);
+        $id = $this->actingAs($comercio)->postJson('/api/establecimientos', [
+            'nombre' => 'Tienda mapa', 'tipo' => 'tienda', 'parroquia' => 'Mulaló',
+            'latitud' => -0.78, 'longitud' => -78.58,
+        ])->assertCreated()->json('establecimiento.id');
+
+        $this->get('/comercio/establecimientos/'.$id.'/editar')->assertOk()
+            ->assertSee('id="mapa-ubicacion"', false)
+            ->assertSee('js/ubicacion-comercio.js', false)
+            ->assertSee('id="usar-ubicacion-actual"', false);
+
+        $this->actingAs(User::factory()->create(['rol' => 'comercio']))
+            ->get('/comercio/establecimientos/'.$id.'/editar')->assertNotFound();
+    }
+
     public function test_importar_no_bloquea_comercios_que_solo_comparten_nombre_o_direccion(): void
     {
         $administrador = User::factory()->create(['rol' => 'administrador']);
@@ -198,5 +215,43 @@ class GestionComercialTest extends TestCase
             ->assertJsonPath('resultados.2.estado', 'posible_duplicado')
             ->assertJsonPath('resultados.3.candidatos.0', $id);
         $this->assertDatabaseCount('establecimientos', 3);
+    }
+
+    public function test_ficha_muestra_requisitos_devoluciones_y_fecha_de_actualizacion(): void
+    {
+        $comercio = User::factory()->create(['rol' => 'comercio']);
+        $id = $this->actingAs($comercio)->postJson('/api/establecimientos', [
+            'nombre' => 'Tienda ficha', 'tipo' => 'tienda', 'parroquia' => 'Mulaló',
+            'perfil' => [
+                'requisitos' => 'Registro sanitario y muestra física.',
+                'devoluciones' => 'Se aceptan devoluciones dentro de 7 días.',
+            ],
+        ])->assertCreated()->json('establecimiento.id');
+
+        $this->get('/establecimientos/'.$id)->assertOk()
+            ->assertSee('Requisitos de ingreso')
+            ->assertSee('Registro sanitario y muestra física.')
+            ->assertSee('Condiciones de devolución')
+            ->assertSee('Se aceptan devoluciones dentro de 7 días.')
+            ->assertSee('Última actualización');
+    }
+
+    public function test_ficha_del_producto_muestra_categoria_presentacion_y_documentacion(): void
+    {
+        $categoria = Categoria::query()->create(['nombre' => 'Lácteos']);
+        $usuario = User::factory()->create();
+        $producto = $this->actingAs($usuario)->postJson('/api/productos', [
+            'categoria_id' => $categoria->id,
+            'nombre' => 'Yogur natural',
+            'presentacion' => 'Envase de 1 litro',
+            'documentacion' => ['Registro sanitario', 'Ficha técnica'],
+        ])->assertCreated()->json('producto.id');
+
+        $this->get('/productos/'.$producto)->assertOk()
+            ->assertSee('Lácteos')
+            ->assertSee('Envase de 1 litro')
+            ->assertSee('Registro sanitario')
+            ->assertSee('Ficha técnica')
+            ->assertDontSee('Categoría #');
     }
 }

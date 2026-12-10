@@ -6,11 +6,16 @@
                 Detalle de tu producto en el catálogo.
             </p>
         </div>
-        <div style="display:flex; gap:0.5rem;">
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
             @if ($producto->archivado_en === null)
                 <a href="{{ url('/api/productos/'.$producto->id.'/ficha.pdf') }}" class="boton boton--secundario">Descargar ficha PDF</a>
                 <a href="{{ route('productos.edit', ['producto' => $producto->id]) }}" class="boton boton--secundario">Editar</a>
                 <a href="{{ route('productos.compatibles', ['producto' => $producto->id]) }}" class="boton">Ver comercios compatibles</a>
+                <form method="post" action="{{ route('productos.destroy', ['producto' => $producto->id]) }}" onsubmit="return confirm('¿Archivar este producto? Dejará de aparecer en el catálogo compartido y en las propuestas.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="boton boton--secundario">Archivar</button>
+                </form>
             @endif
         </div>
     </div>
@@ -31,7 +36,11 @@
             </div>
             <div class="ficha__dato" style="padding:0.6rem 0.7rem; background:var(--superficie-suave); border-radius:10px; min-width:0;">
                 <p class="ficha__etiqueta">Categoría</p>
-                <p class="ficha__valor">{{ $producto->categoria_id ? 'Categoría #' . $producto->categoria_id : 'Sin categoría' }}</p>
+                <p class="ficha__valor">{{ $producto->categoria?->nombre ?? 'Sin categoría' }}</p>
+            </div>
+            <div class="ficha__dato" style="padding:0.6rem 0.7rem; background:var(--superficie-suave); border-radius:10px; min-width:0;">
+                <p class="ficha__etiqueta">Presentación</p>
+                <p class="ficha__valor">{{ $producto->presentacion ?? 'No definida' }}</p>
             </div>
             <div class="ficha__dato" style="padding:0.6rem 0.7rem; background:var(--superficie-suave); border-radius:10px; min-width:0;">
                 <p class="ficha__etiqueta">Precio al comercio (USD)</p>
@@ -80,6 +89,18 @@
             <div class="ficha__dato" style="padding:0.6rem 0.7rem; background:var(--superficie-suave); border-radius:10px; min-width:0; grid-column:1 / -1;">
                 <p class="ficha__etiqueta">Conservación</p>
                 <p class="ficha__valor">{{ $producto->conservacion ?? 'No especificada' }}</p>
+            </div>
+            <div class="ficha__dato" style="padding:0.6rem 0.7rem; background:var(--superficie-suave); border-radius:10px; min-width:0; grid-column:1 / -1;">
+                <p class="ficha__etiqueta">Documentación disponible</p>
+                @if (! empty($producto->documentacion))
+                    <ul class="ficha__valor" style="margin:0; padding-left:1.1rem;">
+                        @foreach ($producto->documentacion as $documento)
+                            <li>{{ $documento }}</li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="ficha__valor">Sin documentación registrada</p>
+                @endif
             </div>
             <div class="ficha__dato" style="padding:0.6rem 0.7rem; background:var(--superficie-suave); border-radius:10px; min-width:0; grid-column:1 / -1;">
                 <p class="ficha__etiqueta">Estado</p>

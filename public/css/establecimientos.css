@@ -1492,3 +1492,32 @@ a.ficha__valor:hover {
 @media (max-width: 24rem) {
     .directorio-explorador .mapa__fila-coords { grid-column: 1; grid-row: auto; text-align: start; }
 }
+
+/* Leyenda de tipos del mapa (marcadores diferenciados). */
+.mapa__leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin: 0 0 0.9rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.78rem;
+    color: var(--tinta-suave);
+}
+.mapa__leyenda li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+.mapa__punto {
+    display: inline-grid;
+    place-items: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 50%;
+    background: var(--punto, #64748b);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1;
+}

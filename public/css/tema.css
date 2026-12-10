@@ -182,6 +182,11 @@ a:hover { text-decoration: underline; }
     color: var(--verde-oscuro);
     border: 1px solid transparent;
 }
+.aviso--info {
+    background: var(--superficie-suave);
+    color: var(--tinta);
+    border: 1px solid var(--borde);
+}
 .cabecera {
     background: var(--fondo-calido);
     border-bottom: 1px solid var(--borde);
