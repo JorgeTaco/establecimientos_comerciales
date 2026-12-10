@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['establecimiento_id', 'estado', 'notas', 'proxima_gestion', 'condiciones_acordadas'])]
+#[Fillable(['user_id', 'establecimiento_id', 'estado', 'notas', 'proxima_gestion', 'condiciones_acordadas'])]
 #[Hidden(['user_id'])]
 class Oportunidad extends Model
 {

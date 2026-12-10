@@ -79,6 +79,58 @@
         focoPrevio: null
     };
 
+    var mapaComoLlegarPanel = null;
+
+    function inyectarEstilosComoLlegar() {
+        if (document.getElementById('estilos-como-llegar')) {
+            return;
+        }
+        var estilo = crear('style', 'estilos-como-llegar');
+        estilo.textContent =
+            '.mapa-como-llegar-panel{position:fixed;inset:0;z-index:60;background:#000000cc;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem}' +
+            '.mapa-como-llegar__cerrar{position:absolute;top:0.5rem;right:0.5rem;background:#fff;border:none;border-radius:50%;width:32px;height:32px;font-size:1.5rem;line-height:1;cursor:pointer}' +
+            '.mapa-como-llegar__contenedor{width:min(720px,92vw);height:min(420px,70vh);border-radius:8px;overflow:hidden;box-shadow:0 10px 25px rgba(0,0,0,.35)}';
+        document.head.appendChild(estilo);
+    }
+
+    function asegurarPanelComoLlegar() {
+        if (mapaComoLlegarPanel) {
+            return mapaComoLlegarPanel;
+        }
+        var panel = document.getElementById('mapa-como-llegar-panel');
+        if (!panel) {
+            panel = crear('div', 'mapa-como-llegar-panel');
+            panel.id = 'mapa-como-llegar-panel';
+            panel.hidden = true;
+            panel.setAttribute('aria-label', 'Mapa de cómo llegar');
+            panel.innerHTML =
+                '<button type="button" class="mapa-como-llegar__cerrar" aria-label="Cerrar mapa">✕</button>' +
+                '<div class="mapa-como-llegar__contenedor">' +
+                '<iframe src="" width="100%" height="100%" style="border:0;border-radius:8px;display:block;" loading="lazy" allowfullscreen="" referrerpolicy="no-referrer-when-downgrade"></iframe>' +
+                '</div>';
+            document.body.appendChild(panel);
+            panel.querySelector('.mapa-como-llegar__cerrar').addEventListener('click', ocultarPanelComoLlegar);
+        }
+        mapaComoLlegarPanel = panel;
+        return panel;
+    }
+
+    function mostrarPanelComoLlegar(url) {
+        var panel = asegurarPanelComoLlegar();
+        panel.querySelector('iframe').src = url;
+        panel.hidden = false;
+        document.body.classList.add('sin-scroll');
+    }
+
+    function ocultarPanelComoLlegar() {
+        if (!mapaComoLlegarPanel) {
+            return;
+        }
+        mapaComoLlegarPanel.hidden = true;
+        mapaComoLlegarPanel.querySelector('iframe').src = '';
+        document.body.classList.remove('sin-scroll');
+    }
+
     // ---------------------------------------------------------------- utilidades
 
     function crear(etiqueta, clase, contenido) {
@@ -157,6 +209,7 @@
             return;
         }
 
+        inyectarEstilosComoLlegar();
         leerPreferencias();
         conectarEventos();
         marcarChipActivo();
@@ -472,9 +525,24 @@
         dom.fichaCerrar.addEventListener('click', cerrarFicha);
         dom.fichaFondo.addEventListener('click', cerrarFicha);
 
+        document.addEventListener('click', function (evento) {
+            var boton = evento.target.closest('[data-como-llegar]');
+            if (!boton) {
+                return;
+            }
+            evento.preventDefault();
+            mostrarPanelComoLlegar(boton.dataset.comoLlegar);
+        });
+
         document.addEventListener('keydown', function (evento) {
-            if (evento.key === 'Escape' && estado.fichaAbierta) {
-                cerrarFicha();
+            if (evento.key === 'Escape') {
+                if (!mapaComoLlegarPanel || mapaComoLlegarPanel.hidden) {
+                    if (estado.fichaAbierta) {
+                        cerrarFicha();
+                    }
+                    return;
+                }
+                ocultarPanelComoLlegar();
                 return;
             }
             if (evento.key === 'Tab' && estado.fichaAbierta) {
@@ -1131,13 +1199,13 @@
     }
 
     function enlaceComoLlegar(ficha, clase) {
-        var enlace = crear('a', clase, 'Cómo llegar');
-        enlace.href = ficha.detalle?.comoLlegarUrl ||
+        var url = ficha.detalle?.comoLlegarUrl ||
             'https://www.google.com/maps/dir/?api=1&destination=' +
             encodeURIComponent(ficha.latitud + ',' + ficha.longitud);
-        enlace.target = '_blank';
-        enlace.rel = 'noopener noreferrer';
-        return enlace;
+        var boton = crear('button', clase, 'Cómo llegar');
+        boton.type = 'button';
+        boton.dataset.comoLlegar = url;
+        return boton;
     }
 
     function pintarAccionesFicha(ficha) {

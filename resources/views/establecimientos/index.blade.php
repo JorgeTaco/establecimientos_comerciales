@@ -275,7 +275,7 @@
     </script>
 
     <script src="{{ asset('js/datos-establecimientos.js') }}" defer></script>
-    <script src="{{ asset('js/establecimientos.js') }}" defer></script>
+    <script src="{{ asset('js/establecimientos.js') }}?v=2" defer></script>
     <script src="{{ asset('js/pwa.js') }}" defer></script>
 </body>
 </html>

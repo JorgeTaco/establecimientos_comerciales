@@ -40,7 +40,16 @@
                     </form>
                 @endif
                 @if ($establecimiento['como_llegar_url'] ?? null)
-                    <a href="{{ $establecimiento['como_llegar_url'] }}" class="boton boton--secundario" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
+                    <button type="button" class="boton boton--secundario" id="btn-como-llegar" aria-expanded="false">Cómo llegar</button>
+                    <div id="mapa-como-llegar" class="mapa-como-llegar" hidden aria-label="Mapa de cómo llegar">
+                        <iframe
+                            src="{{ $establecimiento['como_llegar_url'] }}"
+                            width="100%" height="280"
+                            style="border:0; border-radius:8px; display:block;"
+                            loading="lazy"
+                            allowfullscreen=""
+                            referrerpolicy="no-referrer-when-downgrade"></iframe>
+                    </div>
                 @endif
                 @if (auth()->user()?->rol === 'administrador' && auth()->user()->suspendido_en === null)
                     <a href="{{ route('comercio.editar', $establecimiento['id']) }}" class="boton boton--secundario">Editar ficha y ubicación</a>
@@ -233,3 +242,36 @@
         </div>
     </div>
 </x-layout>
+
+@push('styles')
+<style>
+    .mapa-como-llegar {
+        margin-top: 0.75rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #f8fafc;
+    }
+</style>
+@endpush
+
+@push('scripts')
+<script>
+(function () {
+    var btn = document.getElementById('btn-como-llegar');
+    var mapa = document.getElementById('mapa-como-llegar');
+    if (!btn || !mapa) {
+        return;
+    }
+    btn.addEventListener('click', function () {
+        var mostrar = mapa.hidden;
+        mapa.hidden = !mostrar;
+        btn.setAttribute('aria-expanded', mostrar ? 'true' : 'false');
+        btn.textContent = mostrar ? 'Ocultar mapa' : 'Cómo llegar';
+        if (mostrar) {
+            mapa.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    });
+})();
+</script>
+@endpush
