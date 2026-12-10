@@ -15,6 +15,10 @@
     <link rel="stylesheet" href="{{ asset('css/establecimientos.css') }}">
     <link rel="stylesheet" href="{{ asset('css/navegacion.css') }}">
     <link rel="stylesheet" href="{{ asset('css/tema.css') }}">
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
 </head>
 <body class="directorio directorio--aplicacion">
     <a class="salto-contenido" href="#contenido-principal">Saltar al contenido</a>
@@ -204,6 +208,29 @@
                     <button type="button" class="boton boton--secundario" id="reintentar-ubicaciones" hidden>Reintentar ubicaciones</button>
                     <ul id="mapa-ubicados" class="mapa__lista"></ul>
                 </div>
+
+                {{-- Panel de detalles de la ruta (se muestra al calcular "Cómo llegar") --}}
+                <div id="panel-ruta" class="panel-ruta" hidden>
+                    <button type="button" class="panel-ruta__cerrar" id="cerrar-ruta" aria-label="Cerrar ruta">✕</button>
+                    <div class="panel-ruta__resumen">
+                        <h3 class="panel-ruta__titulo">Ruta al comercio</h3>
+                        <div class="panel-ruta__datos">
+                            <div class="panel-ruta__dato">
+                                <span class="panel-ruta__etiqueta">Distancia</span>
+                                <span class="panel-ruta__valor" id="ruta-distancia">—</span>
+                            </div>
+                            <div class="panel-ruta__dato">
+                                <span class="panel-ruta__etiqueta">Tiempo estimado</span>
+                                <span class="panel-ruta__valor" id="ruta-tiempo">—</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-ruta__pasos" id="panel-ruta-pasos">
+                        <h4 class="panel-ruta__subtitulo">Instrucciones paso a paso</h4>
+                        <ul class="panel-ruta__lista-pasos" id="ruta-lista-pasos"></ul>
+                    </div>
+                    <button type="button" class="boton boton--secundario panel-ruta__boton-cerrar" id="cerrar-ruta-boton">Cerrar ruta</button>
+                </div>
             </section>
         </div>
 
@@ -255,14 +282,13 @@
             api: @json(url('/api/establecimientos/buscar')),
             apiBase: @json(url('/api/establecimientos')),
             fichas: @json(route('establecimientos.index')),
-            googleMapsKey: @json(config('services.google_maps.key')),
-            googleMapsMapId: @json(config('services.google_maps.map_id')),
             centro: { lat: -0.9333, lng: -78.6167 }
         };
     </script>
 
-    <script src="{{ asset('js/datos-establecimientos.js') }}" defer></script>
-    <script src="{{ asset('js/establecimientos.js') }}" defer></script>
+    <script src="{{ asset('js/datos-establecimientos.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/establecimientos.js') }}?v=3" defer></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 </body>
 </html>
 @endif

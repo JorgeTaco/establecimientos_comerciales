@@ -69,8 +69,10 @@
         pagina: 1,
         mapa: null,
         marcadores: [],
+        marcadoresMapLibre: [],
         marcadoresAvanzados: false,
         mapaListo: false,
+        mapaLoaded: false,
         mapaIntentado: false,
         mapaError: null,
         consulta: 0,
@@ -94,6 +96,14 @@
 
     function coordinar(valor) {
         return Number(valor).toFixed(5);
+    }
+
+    function escapar(valor) {
+        return String(valor)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
     }
 
     function iniciales(nombre) {
@@ -434,11 +444,20 @@
             });
         });
         dom.cargarMapa.addEventListener('click', function () {
-            if (estado.mapaIntentado || !estado.busqueda?.ubicaciones?.length) {
+            if (estado.mapaListo || !estado.busqueda?.ubicaciones?.length) {
                 return;
             }
+            estado.mapaError = null;
             estado.mapaIntentado = true;
-            actualizarVistaMapa();
+            estado.mapaLoaded = false;
+            if (estado.mapa) {
+                try {
+                    estado.mapa.remove();
+                } catch {}
+                estado.mapa = null;
+            }
+            dom.mapa.hidden = false;
+            dom.mapa.innerHTML = '';
             iniciarMapa();
         });
 
@@ -692,7 +711,18 @@
         var hayResultados = estado.totalCoincidencias > 0;
         dom.vistaLista.hidden = !hayResultados || (!escritorio.matches && estado.vista !== 'lista');
         dom.vistaMapa.hidden = !hayResultados || (!escritorio.matches && estado.vista !== 'mapa');
-        if (!dom.vistaMapa.hidden) actualizarVistaMapa();
+        if (!dom.vistaMapa.hidden) {
+            if (!estado.mapaIntentado) {
+                estado.mapaIntentado = true;
+                iniciarMapa();
+            } else if (estado.mapaListo && estado.busqueda && estado.busqueda.ubicaciones) {
+                actualizarMarcadores(estado.busqueda.ubicaciones);
+                ocultar(dom.mapaAviso);
+                mostrar(dom.mapa);
+            } else {
+                actualizarVistaMapa();
+            }
+        }
     }
 
     async function cargarUbicaciones() {
@@ -731,37 +761,35 @@
             return;
         }
         ocultar(dom.reintentarUbicaciones);
-        dom.cargarMapa.hidden = estado.mapaIntentado || !config.googleMapsKey || !lista.length;
+        // Si el mapa falló, mantener el botón visible para reintentar.
+        dom.cargarMapa.hidden = (estado.mapaListo && lista.length) || !lista.length;
         actualizarNotaMapa(lista);
+
         if (estado.mapaListo && lista.length) {
             ocultar(dom.mapaAviso);
             mostrar(dom.mapa);
             actualizarMarcadores(lista);
         } else {
-            renderAvisoMapa(lista, estado.mapaError ||
-                (!config.googleMapsKey ? 'sin-clave' : (estado.mapaIntentado ? 'cargando' : 'manual')));
+            renderAvisoMapa(lista, estado.mapaError || (estado.mapaIntentado ? 'cargando' : 'manual'));
         }
     }
 
-    function iniciarMapa() {
-        // Google llama a esta función cuando la clave no está autorizada.
-        window.gm_authFailure = function () {
-            estado.mapaListo = false;
-            estado.mapaError = 'auth';
+    async function iniciarMapa() {
+        estado.mapaIntentado = true;
+        try {
+            if (typeof L === 'undefined') {
+                throw new Error('Leaflet no se cargó');
+            }
+            await crearMapaLeaflet();
+            estado.mapaListo = true;
             actualizarVistaMapa();
-        };
-
-        cargarGoogleMaps()
-            .then(function () {
-                if (estado.mapaError !== 'auth') {
-                    crearMapa();
-                    actualizarVistaMapa();
-                }
-            })
-            .catch(function () {
-                estado.mapaError = estado.mapaError || 'fallo';
-                actualizarVistaMapa();
-            });
+            vincularEventosPopup();
+        } catch (error) {
+            estado.mapaError = 'fallo';
+            estado.mapaListo = false;
+            console.error('Error iniciando mapa:', error);
+            actualizarVistaMapa();
+        }
     }
 
     function renderAvisoMapa(lista, motivo) {
@@ -779,20 +807,12 @@
         }
 
         if (motivo === 'manual') {
-            dom.mapaAvisoTexto.textContent = 'Pulsa «Mostrar mapa» para ver los comercios en Google Maps.';
+            dom.mapaAvisoTexto.textContent = 'Pulsa «Mostrar mapa» para ver los comercios en el mapa.';
         } else if (motivo === 'cargando') {
-            dom.mapaAvisoTexto.textContent = 'Cargando Google Maps…';
-        } else if (motivo === 'sin-clave') {
-            dom.mapaAvisoTexto.textContent =
-                'El mapa se activa cuando esté configurada la clave de Google Maps. ' +
-                'Mientras tanto, estos son los comercios con coordenadas:';
-        } else if (motivo === 'auth') {
-            dom.mapaAvisoTexto.textContent =
-                'Google Maps no está disponible con la configuración actual. ' +
-                'Estos son los comercios con coordenadas:';
+            dom.mapaAvisoTexto.textContent = 'Cargando mapa…';
         } else {
             dom.mapaAvisoTexto.textContent =
-                'No se pudo cargar Google Maps. Estos son los comercios con coordenadas:';
+                'El mapa no está disponible. Mientras tanto, estos son los comercios con coordenadas:';
         }
 
         dom.mapaUbicados.textContent = '';
@@ -836,58 +856,31 @@
                 : '');
     }
 
-    function cargarGoogleMaps() {
-        if (window.google && window.google.maps) {
-            return Promise.resolve();
-        }
-
-        return new Promise(function (resolver, rechazar) {
-            var script = document.createElement('script');
-            var parametros = [
-                'key=' + encodeURIComponent(config.googleMapsKey),
-                'libraries=marker',
-                'language=es',
-                'region=EC',
-                'loading=async',
-                'callback=__mapaEstablecimientosListo'
-            ];
-
-            window.__mapaEstablecimientosListo = function () {
-                resolver();
-            };
-
-            script.src = 'https://maps.googleapis.com/maps/api/js?' + parametros.join('&');
-            script.async = true;
-            script.onerror = function () {
-                rechazar(new Error('Sin conexión con Google Maps'));
-            };
-            document.head.appendChild(script);
-
-            // Si en 8 segundos no llamó al callback, asumimos que falló.
-            window.setTimeout(function () {
-                rechazar(new Error('Tiempo de espera agotado'));
-            }, 8000);
-        });
-    }
-
-    function crearMapa() {
+    async function crearMapaLeaflet() {
         ocultar(dom.mapaAviso);
         mostrar(dom.mapa);
+        dom.mapa.hidden = false;
 
-        estado.mapa = new window.google.maps.Map(dom.mapa, {
-            center: config.centro || { lat: -0.9333, lng: -78.6167 },
+        var centro = config.centro || { lat: -0.9333, lng: -78.6167 };
+        if (typeof centro.lat !== 'number' || isNaN(centro.lat) ||
+            typeof centro.lng !== 'number' || isNaN(centro.lng)) {
+            centro = { lat: -0.9333, lng: -78.6167 };
+        }
+
+        estado.mapa = L.map(dom.mapa, {
+            center: [centro.lat, centro.lng],
             zoom: 11,
-            mapId: config.googleMapsMapId || undefined,
-            mapTypeControl: false,
-            streetViewControl: false,
-            fullscreenControl: false
+            scrollWheelZoom: false
         });
 
-        estado.marcadoresAvanzados = Boolean(
-            config.googleMapsMapId && window.google.maps.marker && window.google.maps.marker.AdvancedMarkerElement
-        );
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(estado.mapa);
 
-        estado.mapaListo = true;
+        estado.capaRuta = L.layerGroup().addTo(estado.mapa);
+        estado.marcadoresLeaflet = [];
+        estado.mapaLoaded = true;
     }
 
     function actualizarMarcadores(lista) {
@@ -895,60 +888,437 @@
             return;
         }
 
-        estado.marcadores.forEach(function (marcador) {
-            marcador.map = null;
-        });
-        estado.marcadores = [];
+        try {
+            estado.marcadoresLeaflet.forEach(function (m) {
+                estado.mapa.removeLayer(m);
+            });
+            estado.marcadoresLeaflet = [];
 
-        var limites = new window.google.maps.LatLngBounds();
-        var conCoordenadas = lista.filter(function (item) {
-            return item.tieneUbicacion;
-        });
+            estado.capaRuta.clearLayers();
 
-        conCoordenadas.forEach(function (item) {
-            var posicion = { lat: item.latitud, lng: item.longitud };
-            var marcador = crearMarcador(posicion, item);
-            marcador.map = estado.mapa;
-            estado.marcadores.push(marcador);
-            limites.extend(posicion);
-        });
+            var conCoordenadas = lista.filter(function (item) {
+                return item.tieneUbicacion &&
+                    typeof item.latitud === 'number' && !isNaN(item.latitud) &&
+                    typeof item.longitud === 'number' && !isNaN(item.longitud);
+            });
 
-        if (conCoordenadas.length > 1) {
-            estado.mapa.fitBounds(limites, 48);
-        } else if (conCoordenadas.length === 1) {
-            estado.mapa.setCenter({ lat: conCoordenadas[0].latitud, lng: conCoordenadas[0].longitud });
-            estado.mapa.setZoom(14);
+            var limites = L.latLngBounds();
+
+            conCoordenadas.forEach(function (item) {
+                var marcador = crearMarcadorLeaflet(item);
+                marcador.addTo(estado.mapa);
+                estado.marcadoresLeaflet.push(marcador);
+                limites.extend([item.latitud, item.longitud]);
+            });
+
+            if (conCoordenadas.length > 1) {
+                try {
+                    estado.mapa.fitBounds(limites, { padding: 60 });
+                } catch {
+                    estado.mapa.setView([-0.9333, -78.6167], 11);
+                }
+            } else if (conCoordenadas.length === 1) {
+                try {
+                    estado.mapa.setView([conCoordenadas[0].latitud, conCoordenadas[0].longitud], 14);
+                } catch {
+                    estado.mapa.setView([-0.9333, -78.6167], 11);
+                }
+            }
+        } catch (error) {
+            console.error('Error actualizando marcadores:', error);
+            try {
+                estado.mapa.setView([-0.9333, -78.6167], 11);
+            } catch {}
         }
     }
 
-    function crearMarcador(posicion, item) {
-        var contenido = crear('div', 'mapa__ficha-marcador');
-        var identificacion = [item.tipoEtiqueta, item.parroquia].filter(Boolean).join(' · ');
-        var acciones = crear('div', 'mapa__fila-acciones');
-        acciones.append(enlaceFichaCompleta(item, '', 'Ver ficha'), enlaceComoLlegar(item));
-        contenido.append(crear('strong', null, item.nombre), crear('p', null, identificacion),
-            crear('p', null, item.estadoEtiqueta), acciones);
-        var ventana = new window.google.maps.InfoWindow({ content: contenido });
+    function crearMarcadorLeaflet(item) {
+        var popupContent =
+            '<strong>' + escapar(item.nombre) + '</strong><br>' +
+            escapar(item.tipoEtiqueta) +
+            (item.parroquia ? ' · ' + escapar(item.parroquia) : '') +
+            '<br>' + escapar(item.estadoEtiqueta) +
+            '<br>' +
+            '<button class="boton boton--secundario mapa-popup__ficha" data-id="' + item.id + '" style="margin-right:4px;">Ver ficha</button>' +
+            '<button class="boton boton--secundario mapa-popup__llegar" data-id="' + item.id + '">Cómo llegar</button>';
 
-        if (estado.marcadoresAvanzados) {
-            var avanzado = new window.google.maps.marker.AdvancedMarkerElement({
-                position: posicion,
-                title: item.nombre
-            });
-            avanzado.addListener('click', function () {
-                ventana.open({ map: estado.mapa, anchor: avanzado });
-            });
-            return avanzado;
+        var marcador = L.marker([item.latitud, item.longitud])
+            .bindPopup(popupContent);
+
+        return marcador;
+    }
+
+    function vincularEventosPopup() {
+        if (!estado.mapa) return;
+        estado.mapa.on('popupopen', function (evento) {
+            var popup = evento.popup;
+            var container = popup.getContent ? popup.getContent() : null;
+            if (!container) return;
+
+            var btnFicha = container.querySelector('.mapa-popup__ficha');
+            if (btnFicha) {
+                btnFicha.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var id = btnFicha.getAttribute('data-id');
+                    var item = (estado.visibles || []).find(function (i) { return i.id === id; });
+                    if (!item && estado.busqueda && estado.busqueda.ubicaciones) {
+                        item = estado.busqueda.ubicaciones.find(function (i) { return i.id === id; });
+                    }
+                    if (item) {
+                        estado.mapa.closePopup();
+                        abrirFicha(item, btnFicha);
+                    }
+                });
+            }
+
+            var btnLlegar = container.querySelector('.mapa-popup__llegar');
+            if (btnLlegar) {
+                btnLlegar.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var id = btnLlegar.getAttribute('data-id');
+                    var item = (estado.visibles || []).find(function (i) { return i.id === id; });
+                    if (!item && estado.busqueda && estado.busqueda.ubicaciones) {
+                        item = estado.busqueda.ubicaciones.find(function (i) { return i.id === id; });
+                    }
+                    if (!item || !item.tieneUbicacion) {
+                        return;
+                    }
+                    activarVista('mapa');
+
+                    var empezarRuta = function (origen) {
+                        calcularRutaOSRM(origen, item)
+                            .then(function (ruta) {
+                                mostrarRutaLeaflet(ruta, origen, item);
+                                mostrarPanelRuta(ruta, item);
+                            })
+                            .catch(function () {
+                                mostrarRutaAviso('No se pudo calcular la ruta. Intenta de nuevo.');
+                            });
+                    };
+
+                    if (!navigator.geolocation || !window.isSecureContext) {
+                        var centro = config.centro || { lat: -0.9333, lng: -78.6167 };
+                        empezarRuta(centro);
+                        return;
+                    }
+                    navigator.geolocation.getCurrentPosition(
+                        function (posicion) {
+                            var origen = {
+                                lat: posicion.coords.latitude,
+                                lng: posicion.coords.longitude
+                            };
+                            empezarRuta(origen);
+                        },
+                        function () {
+                            var centro = config.centro || { lat: -0.9333, lng: -78.6167 };
+                            empezarRuta(centro);
+                        }
+                    );
+                });
+            }
+        })
+    }
+
+    function limpiarRuta() {
+        if (estado.capaRuta) {
+            estado.capaRuta.clearLayers();
+        }
+    }
+
+    async function calcularRutaOSRM(origen, destino) {
+        // OSRM espera longitud, latitud. steps=true obtiene instrucciones paso a paso.
+        var url =
+            'https://router.project-osrm.org/route/v1/driving/' +
+            origen.lng + ',' + origen.lat + ';' +
+            destino.lng + ',' + destino.lat +
+            '?overview=full&geometries=geojson&steps=true';
+
+        var respuesta = await fetch(url);
+        if (!respuesta.ok) {
+            throw new Error('No se pudo conectar al servicio de rutas');
+        }
+        var datos = await respuesta.json();
+
+        if (!datos.routes || !datos.routes.length) {
+            throw new Error('No se encontró ruta disponible');
         }
 
-        var clasico = new window.google.maps.Marker({
-            position: posicion,
-            title: item.nombre
+        var ruta = datos.routes[0];
+        var coordenadas = ruta.geometry.coordinates.map(function (c) {
+            return [c[1], c[0]]; // OSRM devuelve [lng, lat], Leaflet usa [lat, lng]
         });
-        clasico.addListener('click', function () {
-            ventana.open({ map: estado.mapa, anchor: clasico });
+
+        // Extraer instrucciones paso a paso
+        var pasos = [];
+        if (ruta.legs && ruta.legs.length) {
+            ruta.legs.forEach(function (leg) {
+                if (leg.steps) {
+                    leg.steps.forEach(function (step) {
+                        pasos.push({
+                            distancia: step.distance,
+                            duracion: step.duration,
+                            instruccion: step.instruction || 'Continúa recto',
+                            nombre: step.name || ''
+                        });
+                    });
+                }
+            });
+        }
+
+        return {
+            distancia: ruta.distance,
+            duracion: ruta.duration,
+            coordenadas: coordenadas,
+            pasos: pasos
+        };
+    }
+
+    function formatearDistancia(metros) {
+        if (metros >= 1000) {
+            return (metros / 1000).toFixed(1) + ' km';
+        }
+        return Math.round(metros) + ' m';
+    }
+
+    function formatearTiempo(segundos) {
+        var minutos = Math.round(segundos / 60);
+        if (minutos < 1) {
+            return 'menos de 1 min';
+        }
+        if (minutos === 1) {
+            return '1 min';
+        }
+        return minutos + ' min';
+    }
+
+    function mostrarPanelRuta(ruta, destino) {
+        var panel = document.getElementById('panel-ruta');
+        var distEl = document.getElementById('ruta-distancia');
+        var tiempoEl = document.getElementById('ruta-tiempo');
+        var listaEl = document.getElementById('ruta-lista-pasos');
+        var cerrar = document.getElementById('cerrar-ruta');
+        var cerrarBoton = document.getElementById('cerrar-ruta-boton');
+
+        if (!panel || !distEl || !tiempoEl || !listaEl) return;
+
+        distEl.textContent = formatearDistancia(ruta.distancia);
+        tiempoEl.textContent = formatearTiempo(ruta.duracion);
+
+        listaEl.innerHTML = '';
+        if (ruta.pasos && ruta.pasos.length) {
+            ruta.pasos.forEach(function (paso, indice) {
+                var li = document.createElement('li');
+                li.className = 'panel-ruta__paso';
+                li.innerHTML =
+                    '<span class="panel-ruta__paso-numero">' + (indice + 1) + '</span>' +
+                    '<span class="panel-ruta__paso-texto">' +
+                    paso.instruccion +
+                    (paso.nombre ? ' en ' + paso.nombre : '') +
+                    '</span>' +
+                    '<span class="panel-ruta__paso-detalle">' +
+                    formatearDistancia(paso.distancia) + ' · ' + formatearTiempo(paso.duracion) +
+                    '</span>';
+                listaEl.appendChild(li);
+            });
+        } else {
+            li = document.createElement('li');
+            li.className = 'panel-ruta__paso panel-ruta__paso--vacio';
+            li.textContent = 'Sigue la ruta mostrada en el mapa hasta el destino.';
+            listaEl.appendChild(li);
+        }
+
+        // Mostrar el panel con animación suave
+        panel.hidden = false;
+        setTimeout(function () {
+            panel.classList.add('panel-ruta--visible');
+        }, 50);
+
+        // Cerrar ruta
+        function cerrarRuta() {
+            panel.classList.remove('panel-ruta--visible');
+            setTimeout(function () {
+                panel.hidden = true;
+            }, 200);
+            limpiarRuta();
+        }
+
+        cerrar.removeEventListener('click', cerrarRuta);
+        cerrarBoton.removeEventListener('click', cerrarRuta);
+        cerrar.addEventListener('click', cerrarRuta);
+        cerrarBoton.addEventListener('click', cerrarRuta);
+    }
+
+    function limpiarRuta() {
+        if (estado.capaRuta) {
+            estado.capaRuta.clearLayers();
+        }
+    }
+
+    async function calcularRutaOSRM(origen, destino) {
+        // OSRM espera longitud, latitud. steps=true obtiene instrucciones paso a paso.
+        var url =
+            'https://router.project-osrm.org/route/v1/driving/' +
+            origen.lng + ',' + origen.lat + ';' +
+            destino.lng + ',' + destino.lat +
+            '?overview=full&geometries=geojson&steps=true';
+
+        var respuesta = await fetch(url);
+        if (!respuesta.ok) {
+            throw new Error('No se pudo conectar al servicio de rutas');
+        }
+        var datos = await respuesta.json();
+
+        if (!datos.routes || !datos.routes.length) {
+            throw new Error('No se encontró ruta disponible');
+        }
+
+        var ruta = datos.routes[0];
+        var coordenadas = ruta.geometry.coordinates.map(function (c) {
+            return [c[1], c[0]]; // OSRM devuelve [lng, lat], Leaflet usa [lat, lng]
         });
-        return clasico;
+
+        // Extraer instrucciones paso a paso
+        var pasos = [];
+        if (ruta.legs && ruta.legs.length) {
+            ruta.legs.forEach(function (leg) {
+                if (leg.steps) {
+                    leg.steps.forEach(function (step) {
+                        pasos.push({
+                            distancia: step.distance,
+                            duracion: step.duration,
+                            instruccion: step.instruction || 'Continúa recto',
+                            nombre: step.name || ''
+                        });
+                    });
+                }
+            });
+        }
+
+        return {
+            distancia: ruta.distance,
+            duracion: ruta.duration,
+            coordenadas: coordenadas,
+            pasos: pasos
+        };
+    }
+
+    function mostrarRutaLeaflet(ruta, origen, destino) {
+        if (!estado.mapaListo || !estado.mapa) return;
+
+        limpiarRuta();
+
+        var linea = L.polyline(ruta.coordenadas, {
+            color: '#1f6f4a',
+            weight: 5,
+            opacity: 0.85,
+            lineJoin: 'round',
+            lineCap: 'round'
+        }).addTo(estado.capaRuta);
+
+        var origenMarker = L.marker([origen.lat, origen.lng], {
+            icon: L.divIcon({
+                className: 'marcador-origen',
+                html: '<div style="width:24px;height:24px;background:#e9a93a;border:3px solid #ffffff;border-radius:50%;box-shadow:0 2px 4px rgba(0,0,0,0.3);"></div>',
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            })
+        }).addTo(estado.capaRuta);
+        origenMarker.bindPopup('<strong>Tu ubicación</strong><br>Aquí estás ahora', { direction: 'top' });
+
+        var destinoMarker = L.marker([destino.lat, destino.lng], {
+            icon: L.divIcon({
+                className: 'marcador-destino',
+                html: '<div style="width:28px;height:28px;background:#1f6f4a;border:3px solid #ffffff;border-radius:50%;box-shadow:0 2px 4px rgba(0,0,0,0.3);position:relative;">' +
+                      '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:12px;font-weight:700;">🏪</div>' +
+                      '</div>',
+                iconSize: [28, 28],
+                iconAnchor: [14, 28]
+            })
+        }).addTo(estado.capaRuta);
+        destinoMarker.bindPopup('<strong>' + escapar(destino.nombre || 'Destino') + '</strong><br>Llegada', { direction: 'top' });
+
+        var limites = L.latLngBounds();
+        ruta.coordenadas.forEach(function (c) {
+            límites.extend(c);
+        });
+        estado.mapa.fitBounds(limites, { padding: 90 });
+    }
+
+    function abrirRutaOSRMWeb(origen, destino) {
+        // La ruta se calcula dentro de la app con OSRM; no se abre navegador externo.
+        mostrarRutaAviso('La ruta se calcula dentro de la aplicación.');
+    }
+
+    window.abrirFichaDesdeMapa = function (id) {
+        var item = (estado.visibles || []).find(function (i) { return i.id === id; });
+        if (!item && estado.busqueda && estado.busqueda.ubicaciones) {
+            item = estado.busqueda.ubicaciones.find(function (i) { return i.id === id; });
+        }
+        if (item) {
+            abrirFicha(item, null);
+        }
+    };
+
+    function enlaceComoLlegar(ficha, clase) {
+        var enlace = crear('a', clase, 'Cómo llegar');
+        // No enlazar a Google Maps externamente: la ruta se calcula dentro de la app con OSRM.
+        enlace.href = '#';
+        enlace.style.cursor = 'pointer';
+
+        // Si el comercio tiene ubicación, calcular ruta con OSRM dentro de la aplicación.
+        if (ficha.tieneUbicacion) {
+            enlace.addEventListener('click', function (evento) {
+                evento.preventDefault();
+                // Asegurar que el mapa esté visible.
+                activarVista('mapa');
+
+                var destino = { lat: ficha.latitud, lng: ficha.longitud };
+
+                var empezarRuta = function (origen) {
+                    calcularRutaOSRM(origen, destino)
+                        .then(function (ruta) {
+                            mostrarRutaLeaflet(ruta, origen, destino);
+                            mostrarPanelRuta(ruta, ficha);
+                        })
+                        .catch(function () {
+                            mostrarRutaAviso('No se pudo calcular la ruta. Intenta de nuevo.');
+                        });
+                };
+
+                if (!navigator.geolocation || !window.isSecureContext) {
+                    // Usar el centro del mapa (Latacunga) como origen aproximado.
+                    var centro = config.centro || { lat: -0.9333, lng: -78.6167 };
+                    empezarRuta(centro);
+                    return;
+                }
+
+                navigator.geolocation.getCurrentPosition(
+                    function (posicion) {
+                        var origen = {
+                            lat: posicion.coords.latitude,
+                            lng: posicion.coords.longitude
+                        };
+                        empezarRuta(origen);
+                    },
+                    function () {
+                        var centro = config.centro || { lat: -0.9333, lng: -78.6167 };
+                        empezarRuta(centro);
+                    }
+                );
+            });
+        }
+
+        return enlace;
+    }
+
+    function mostrarRutaAviso(mensaje) {
+        var aviso = document.getElementById('mapa-aviso-texto');
+        if (aviso) {
+            aviso.textContent = mensaje;
+            mostrar(document.getElementById('mapa-aviso'));
+        }
     }
 
     // --------------------------------------------------------------------- ficha
@@ -1085,19 +1455,14 @@
     }
 
     function enlaceFichaCompleta(ficha, clase, etiqueta) {
-        var enlace = crear('a', clase, etiqueta);
-        enlace.href = config.fichas + '/' + encodeURIComponent(ficha.id);
-        return enlace;
-    }
-
-    function enlaceComoLlegar(ficha, clase) {
-        var enlace = crear('a', clase, 'Cómo llegar');
-        enlace.href = ficha.detalle?.comoLlegarUrl ||
-            'https://www.google.com/maps/dir/?api=1&destination=' +
-            encodeURIComponent(ficha.latitud + ',' + ficha.longitud);
-        enlace.target = '_blank';
-        enlace.rel = 'noopener noreferrer';
-        return enlace;
+        var boton = crear('button', clase, etiqueta);
+        boton.type = 'button';
+        boton.addEventListener('click', function (evento) {
+            evento.preventDefault();
+            evento.stopPropagation();
+            abrirFicha(ficha, null);
+        });
+        return boton;
     }
 
     function pintarAccionesFicha(ficha) {
@@ -1113,12 +1478,22 @@
         } else if (detalle.direccion) {
             var buscar = document.createElement('a');
             buscar.className = 'boton';
-            buscar.href =
-                'https://www.google.com/maps/search/?api=1&query=' +
-                encodeURIComponent(detalle.direccion + ', ' + (detalle.canton || 'Latacunga'));
-            buscar.target = '_blank';
-            buscar.rel = 'noopener noreferrer';
+            buscar.href = '#';
+            buscar.style.cursor = 'pointer';
             buscar.textContent = 'Buscar dirección';
+            buscar.addEventListener('click', function (evento) {
+                evento.preventDefault();
+                activarVista('mapa');
+                var destino = { lat: ficha.latitud, lng: ficha.longitud };
+                var origen = config.centro || { lat: -0.9333, lng: -78.6167 };
+                calcularRutaOSRM(origen, destino)
+                    .then(function (ruta) {
+                        mostrarRutaLeaflet(ruta, origen, destino);
+                    })
+                    .catch(function () {
+                        mostrarRutaAviso('No se pudo calcular la ruta automáticamente.');
+                    });
+            });
             dom.fichaAcciones.appendChild(buscar);
         }
     }
