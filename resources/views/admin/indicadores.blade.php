@@ -1,8 +1,8 @@
 <x-layout titulo="Panel administrativo" ancho="amplio">
-    <div class="admin-cab">
+    <div class="encabezado-seccion admin-cab">
         <div>
             <h1>Panel administrativo</h1>
-            <p>Resumen del piloto de lácteos en Latacunga, Cotopaxi.</p>
+            <p>Consulta la cobertura del directorio y el avance comercial del piloto en Latacunga, Cotopaxi.</p>
         </div>
         <a class="boton" href="{{ route('comercio.crear') }}">+ Registrar establecimiento</a>
     </div>
@@ -16,20 +16,31 @@
         <a href="{{ route('admin.encuestas.index') }}">Encuestas importadas</a>
     </nav>
 
-    <section class="admin-seccion" id="indicadores">
-        <div class="kpis">
-            <div class="kpi"><span class="kpi__valor" id="kpi-total">—</span><span class="kpi__etiqueta">Establecimientos en el mapa</span></div>
-            <div class="kpi kpi--cielo"><span class="kpi__valor" id="kpi-ubicados">—</span><span class="kpi__etiqueta">Con ubicación exacta</span></div>
-            <div class="kpi kpi--amarillo"><span class="kpi__valor" id="kpi-interes">—</span><span class="kpi__etiqueta">Interesados en nuevos proveedores</span></div>
-            <div class="kpi kpi--marino"><span class="kpi__valor" id="kpi-refrigeracion">—</span><span class="kpi__etiqueta">Con refrigeración</span></div>
-            <div class="kpi kpi--coral"><span class="kpi__valor" id="kpi-verificados">—</span><span class="kpi__etiqueta">Verificados</span></div>
-            <div class="kpi kpi--cielo"><span class="kpi__valor" id="indicador-pedidos">—</span><span class="kpi__etiqueta">Emprendedores con primer pedido</span></div>
-            <div class="kpi kpi--amarillo"><span class="kpi__valor" id="indicador-puntos">—</span><span class="kpi__etiqueta">Puntos de venta activos</span></div>
-        </div>
-        <div class="admin-grid" id="desgloses" hidden>
-            <div class="tarjeta"><h3>Por parroquia</h3><ul class="barras" id="barras-parroquia"></ul></div>
-            <div class="tarjeta"><h3>Por tipo de comercio</h3><ul class="barras" id="barras-tipo"></ul></div>
-            <div class="tarjeta"><h3>Recepción de proveedores</h3><ul class="barras" id="barras-recepcion"></ul></div>
+    <section class="admin-seccion" id="indicadores" aria-labelledby="titulo-indicadores">
+        <h2 id="titulo-indicadores">Impacto y cobertura</h2>
+        <div class="bento panel-impacto">
+            <section class="tarjeta panel-impacto__principal" aria-labelledby="titulo-resultados">
+                <h3 id="titulo-resultados">Resultados comerciales</h3>
+                <dl class="panel-impacto__kpis">
+                    <div class="kpi kpi--destacado"><dt class="kpi__etiqueta">Puntos de venta activos</dt><dd class="kpi__valor" id="indicador-puntos">—</dd></div>
+                    <div class="kpi"><dt class="kpi__etiqueta">Emprendedores con primer pedido</dt><dd class="kpi__valor" id="indicador-pedidos">—</dd></div>
+                </dl>
+            </section>
+            <section class="tarjeta panel-impacto__cobertura" aria-labelledby="titulo-cobertura">
+                <h3 id="titulo-cobertura">Directorio de comercios</h3>
+                <dl class="panel-impacto__kpis">
+                    <div class="kpi"><dt class="kpi__etiqueta">Establecimientos registrados</dt><dd class="kpi__valor" id="kpi-total">—</dd></div>
+                    <div class="kpi"><dt class="kpi__etiqueta">Con coordenadas</dt><dd class="kpi__valor" id="kpi-ubicados">—</dd></div>
+                    <div class="kpi"><dt class="kpi__etiqueta">Interesados en proveedores</dt><dd class="kpi__valor" id="kpi-interes">—</dd></div>
+                    <div class="kpi"><dt class="kpi__etiqueta">Con refrigeración</dt><dd class="kpi__valor" id="kpi-refrigeracion">—</dd></div>
+                    <div class="kpi"><dt class="kpi__etiqueta">Fichas verificadas</dt><dd class="kpi__valor" id="kpi-verificados">—</dd></div>
+                </dl>
+            </section>
+            <div class="bento panel-impacto__graficos" id="desgloses" hidden>
+                <section class="tarjeta panel-impacto__parroquias"><h3>Cobertura por parroquia</h3><ul class="barras" id="barras-parroquia"></ul></section>
+                <section class="tarjeta"><h3>Tipo de comercio</h3><ul class="barras" id="barras-tipo"></ul></section>
+                <section class="tarjeta"><h3>Recepción de proveedores</h3><ul class="barras" id="barras-recepcion"></ul></section>
+            </div>
         </div>
         <p data-estado role="status"></p>
     </section>
@@ -38,6 +49,7 @@
         <h2>Importar establecimientos</h2>
         <p class="pista">Sube el Excel (.xlsx) o un CSV. Empieza con <strong>Simular carga</strong>: no guarda nada y te muestra qué pasaría con cada fila.</p>
         <form id="importar-archivo" enctype="multipart/form-data">
+            @csrf
             <label class="zona-archivo" id="zona-archivo" for="archivo">
                 <span class="zona-archivo__icono" aria-hidden="true">↑</span>
                 <span class="zona-archivo__titulo">Arrastra tu Excel aquí o haz clic para elegirlo</span>

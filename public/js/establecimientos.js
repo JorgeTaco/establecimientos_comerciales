@@ -6,6 +6,7 @@
     var datosApi = window.DatosEstablecimientos;
 
     var POR_PAGINA = 24;
+    var escritorio = window.matchMedia('(min-width: 64rem)');
 
     var dom = {
         filtrosActivos: document.getElementById('filtros-activos'),
@@ -133,7 +134,7 @@
         leerPreferencias();
         conectarEventos();
         marcarChipActivo();
-        activarVista(estado.vista);
+        ajustarVista();
         aplicarFiltros();
     }
 
@@ -415,10 +416,13 @@
         dom.mas.addEventListener('click', cargarMas);
         dom.reintentarUbicaciones.addEventListener('click', cargarUbicaciones);
 
+        escritorio.addEventListener('change', ajustarVista);
         [dom.botonLista, dom.botonMapa].forEach(function (boton, indice) {
             boton.addEventListener('click', function () {
                 activarVista(indice === 0 ? 'lista' : 'mapa');
                 guardarPreferencias();
+                var panel = indice === 0 ? dom.vistaLista : dom.vistaMapa;
+                if (!escritorio.matches && !panel.hidden) panel.scrollIntoView({ block: 'start' });
             });
             boton.addEventListener('keydown', function (evento) {
                 var destinos = { ArrowLeft: 1 - indice, ArrowRight: 1 - indice, Home: 0, End: 1 };
@@ -589,6 +593,15 @@
 
         var avatar = crear('span', 'tarjeta__avatar ' + claseTipo(item.tipo), iniciales(item.nombre));
         avatar.setAttribute('aria-hidden', 'true');
+        if (item.fotoUrl) {
+            var foto = crear('img', 'tarjeta__foto');
+            foto.alt = '';
+            foto.loading = 'lazy';
+            foto.referrerPolicy = 'no-referrer';
+            foto.addEventListener('error', () => foto.remove(), { once: true });
+            foto.src = item.fotoUrl;
+            avatar.appendChild(foto);
+        }
         cabecera.appendChild(avatar);
 
         var identidad = crear('div', 'tarjeta__identidad');
@@ -666,10 +679,19 @@
         actualizarPaneles();
     }
 
+    function ajustarVista() {
+        var dividida = escritorio.matches;
+        dom.vistaLista.setAttribute('role', dividida ? 'region' : 'tabpanel');
+        dom.vistaLista.setAttribute('aria-labelledby', dividida ? 'listado-titulo' : 'boton-lista');
+        dom.vistaMapa.setAttribute('role', dividida ? 'region' : 'tabpanel');
+        dom.vistaMapa.setAttribute('aria-labelledby', dividida ? 'mapa-titulo' : 'boton-mapa');
+        activarVista(estado.vista);
+    }
+
     function actualizarPaneles() {
         var hayResultados = estado.totalCoincidencias > 0;
-        dom.vistaLista.hidden = !hayResultados || estado.vista !== 'lista';
-        dom.vistaMapa.hidden = !hayResultados || estado.vista !== 'mapa';
+        dom.vistaLista.hidden = !hayResultados || (!escritorio.matches && estado.vista !== 'lista');
+        dom.vistaMapa.hidden = !hayResultados || (!escritorio.matches && estado.vista !== 'mapa');
         if (!dom.vistaMapa.hidden) actualizarVistaMapa();
     }
 
@@ -701,7 +723,7 @@
     }
 
     function actualizarVistaMapa() {
-        if (estado.vista !== 'mapa' || dom.vistaMapa.hidden) return;
+        if (dom.vistaMapa.hidden || !estado.busqueda) return;
 
         var lista = estado.busqueda.ubicaciones;
         if (lista === null) {

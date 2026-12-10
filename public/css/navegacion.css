@@ -157,3 +157,74 @@
         grid-row: auto;
     }
 }
+
+/* Navegación de la aplicación Blade. */
+.navegacion--app {
+    position: relative;
+    display: flex;
+    min-height: var(--alto-topbar);
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.navegacion--app .marca { flex: none; margin-block: .45rem; }
+.navegacion--app .marca:hover { text-decoration: none; }
+.navegacion--app .navegacion__menu { flex: 1; min-width: 0; }
+.navegacion--app .navegacion__panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .65rem 1rem;
+}
+.navegacion__menu:not([open]) .navegacion__panel { display: none; }
+.navegacion--app nav a,
+.navegacion--app .navegacion__sesion {
+    color: var(--tinta-suave);
+    border-radius: 999px;
+    padding-inline: .8rem;
+}
+.navegacion--app nav a[aria-current] { color: var(--verde); border-color: transparent; }
+.navegacion--app nav .navegacion__entrada { background: var(--primario); color: var(--sobre-verde); }
+.navegacion--app nav .navegacion__entrada:hover { background: #1D4ED8; }
+.navegacion__control {
+    display: none;
+    align-items: center;
+    gap: .45rem;
+    min-height: 2.75rem;
+    padding: .4rem .75rem;
+    color: var(--tinta);
+    background: var(--superficie);
+    border: 1px solid var(--borde-fuerte);
+    border-radius: 999px;
+    cursor: pointer;
+    list-style: none;
+    font-size: .85rem;
+    font-weight: 700;
+}
+.navegacion__control::-webkit-details-marker { display: none; }
+
+@media (width < 62rem) {
+    .navegacion--app { gap: .4rem; }
+    .navegacion--app .marca { font-size: clamp(.9rem, 4vw, 1.1rem); }
+    .navegacion--app .navegacion__menu { flex: none; }
+    .navegacion__control { display: inline-flex; }
+    .navegacion--app .navegacion__panel {
+        position: absolute;
+        top: calc(100% + .4rem);
+        inset-inline-end: 0;
+        width: min(22rem, 100%);
+        max-height: calc(100dvh - 5rem);
+        overflow: auto;
+        grid-template-columns: minmax(0, 1fr);
+        gap: .75rem;
+        padding: .8rem;
+        background: var(--superficie);
+        border: 1px solid var(--borde);
+        border-radius: var(--radio);
+        box-shadow: var(--sombra-alta);
+    }
+    .navegacion--app .navegacion__principal,
+    .navegacion--app .navegacion__cuenta { grid-area: auto; justify-content: flex-start; }
+    .navegacion--app .navegacion__principal { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .navegacion--app .navegacion__cuenta { border-top: 1px solid var(--borde); padding-top: .65rem; }
+}

@@ -1,41 +1,50 @@
 <x-layout titulo="Evaluación del piloto">
-    <section class="tarjeta evaluacion" aria-labelledby="titulo-evaluacion">
-        <h1 id="titulo-evaluacion">Evaluación del piloto de lácteos</h1>
-        <p>Prueba cómo un emprendedor encuentra comercios en Latacunga, compara sus requisitos y da seguimiento a una oportunidad de venta.</p>
+    @php
+        $cuenta = auth()->user();
+        $recorridos = [
+            'emprendedor' => ['Emprendedor', 'Registra un producto, encuentra comercios compatibles y sigue una oportunidad.', 'Registrar un producto', 'productos.crear'],
+            'comercio' => ['Comercio', 'Gestiona tu ficha y responde propuestas de proveedores.', 'Ver propuestas recibidas', 'propuestas.recibidas'],
+            'administrador' => ['Administrador', 'Consulta la cobertura del directorio, revisa reportes y simula una importación.', 'Abrir indicadores', 'admin.indicadores'],
+        ];
+        $recorridoActual = $cuenta?->suspendido_en === null ? ($recorridos[$cuenta?->rol] ?? null) : null;
+    @endphp
 
-        @guest
-            <p>Usa el correo y la contraseña que te entregó el equipo.</p>
-        @endguest
-
-        <div class="evaluacion__acciones">
+    <section class="portada-piloto" aria-labelledby="titulo-evaluacion">
+        <p class="portada-piloto__contexto">Evaluación del piloto de lácteos · Latacunga, Cotopaxi</p>
+        <h1 id="titulo-evaluacion">Del primer contacto al primer pedido</h1>
+        <p class="portada-piloto__texto">Encontrar compradores locales toma tiempo. Consulta qué comercios reciben proveedores, compara sus condiciones de compra y registra cada paso de tu oportunidad.</p>
+        <div class="portada-piloto__acciones">
             @guest
                 <a class="boton" href="{{ route('login', ['evaluacion' => 1]) }}">Entrar con la cuenta de evaluación</a>
-            @else
-                @if (auth()->user()->rol === 'emprendedor' && auth()->user()->suspendido_en === null)
-                    <a class="boton" href="{{ route('productos.crear') }}">Registrar un producto</a>
-                @endif
             @endguest
+            @if ($recorridoActual)
+                <a class="boton" href="{{ route($recorridoActual[3]) }}">{{ $recorridoActual[2] }}</a>
+            @endif
             <a class="boton boton--secundario" href="{{ route('establecimientos.index') }}">Explorar el directorio</a>
         </div>
-
-        <h2>Recorrido de prueba</h2>
-        <ol class="evaluacion__pasos">
-            <li>Registra un producto en <strong>Mis productos</strong> y consulta sus comercios compatibles.</li>
-            <li>Abre una ficha completa para revisar ubicación, refrigeración, pedido inicial y contacto autorizado.</li>
-            <li>Guarda la ficha en <strong>Mis oportunidades</strong> y registra el estado y la próxima gestión.</li>
-        </ol>
-        <p class="evaluacion__nota">Para ver los comercios en Google Maps, abre la pestaña <strong>Mapa</strong> y pulsa <strong>Mostrar mapa</strong> si está habilitado.</p>
     </section>
 
-    @push('styles')
-        <style>
-            .evaluacion h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; }
-            .evaluacion h2 { margin: 1.75rem 0 0.75rem; font-size: 1.2rem; }
-            .evaluacion__acciones { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-            .evaluacion__acciones .boton { text-align: center; }
-            .evaluacion__pasos { margin: 0; padding-left: 1.3rem; }
-            .evaluacion__pasos li + li { margin-top: 0.55rem; }
-            .evaluacion__nota { margin-bottom: 0; color: var(--tinta-suave); }
-        </style>
-    @endpush
+    <section class="portada-piloto__recorridos" aria-labelledby="recorridos-piloto">
+        <div class="encabezado-seccion">
+            <div>
+                <h2 id="recorridos-piloto">Recorridos de evaluación</h2>
+                @guest <p>Elige un rol e inicia sesión con la cuenta de evaluación correspondiente.</p> @endguest
+            </div>
+        </div>
+        <div class="bento">
+            @foreach ($recorridos as $rol => [$etiqueta, $descripcion, $accion, $ruta])
+                <article class="tarjeta portada-piloto__rol">
+                    <h3>{{ $etiqueta }}</h3>
+                    <p>{{ $descripcion }}</p>
+                    @guest
+                        <a class="boton boton--secundario" href="{{ route('login', ['evaluacion' => 1, 'rol' => $rol]) }}">Entrar como {{ mb_strtolower($etiqueta) }}</a>
+                    @else
+                        @if ($recorridoActual && $cuenta->rol === $rol)
+                            <a class="boton boton--secundario" href="{{ route($ruta) }}">{{ $accion }}</a>
+                        @endif
+                    @endguest
+                </article>
+            @endforeach
+        </div>
+    </section>
 </x-layout>

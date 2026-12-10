@@ -1401,3 +1401,109 @@ a.ficha__valor:hover {
 .directorio > #inicio {
     scroll-margin-top: 8rem;
 }
+
+/* Explorador de comercios de la aplicación Blade. */
+.directorio--aplicacion { overflow-x: clip; }
+.directorio--aplicacion > .contenido,
+.directorio--aplicacion .barra { max-width: var(--ancho-amplio); margin-inline: auto; }
+.directorio--aplicacion > .contenido { padding-bottom: 3rem; }
+
+.directorio--aplicacion .entrada-directorio {
+    position: relative;
+    display: grid;
+    gap: .55rem;
+    margin-block: 1.25rem;
+    padding: clamp(1.25rem, 3vw, 2.25rem);
+    color: #DBEAFE;
+    border-radius: var(--radio);
+    background:
+        radial-gradient(ellipse at 95% 0%, rgba(37, 99, 235, .55), transparent 68%),
+        #0A192F;
+}
+.directorio--aplicacion .heroe__contexto { color: #FCD387; }
+.directorio--aplicacion .heroe__titulo {
+    margin: 0;
+    font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+    font-size: clamp(1.85rem, 4vw, 3rem);
+    font-weight: 800;
+    line-height: 1.08;
+    color: #FFFFFF;
+}
+.entrada-directorio__texto { max-width: 62ch; color: #DBEAFE; }
+.entrada-directorio__enlace { justify-self: start; color: #FFFFFF; font-size: .9rem; font-weight: 700; text-underline-offset: .2em; }
+
+.directorio-explorador { display: grid; gap: 1rem; align-items: start; }
+.directorio-explorador__lista { min-width: 0; }
+.directorio-explorador .buscador { margin-top: 0; min-height: 3.4rem; max-width: none; }
+.directorio-explorador .buscador:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--verde) 18%, transparent); }
+.directorio-explorador .campo--orden { margin-bottom: 0; }
+.directorio-explorador .chip.is-activo { color: var(--verde); background: var(--verde-claro); border-color: var(--verde); }
+.directorio-explorador .estado { max-width: 100%; white-space: normal; }
+.directorio-explorador .tarjeta { min-width: 0; padding: .9rem; }
+.directorio-explorador .tarjeta::before { display: none; }
+.directorio-explorador .tarjeta:hover { transform: none; box-shadow: var(--sombra-suave); }
+.directorio-explorador .tarjeta__acciones { margin-top: auto; flex-wrap: wrap; }
+.directorio-explorador .tarjeta__avatar { position: relative; overflow: hidden; }
+.tarjeta__foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.directorio-explorador .boton--ficha { padding-inline: .65rem; min-height: 2.35rem; }
+
+.directorio-explorador .mapa {
+    min-width: 0;
+    margin-top: 0;
+    padding: .85rem;
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra-suave);
+    isolation: isolate;
+}
+.directorio-explorador .mapa__aviso { min-height: 0; overflow: auto; }
+.directorio-explorador .mapa__lista { grid-template-columns: minmax(0, 1fr); }
+.directorio-explorador .mapa__lienzo { min-height: min(52dvh, 24rem); }
+.directorio-explorador #vista-mapa,
+.directorio-explorador #vista-lista { scroll-margin-top: calc(var(--alto-topbar) + 1rem); }
+
+@media (min-width: 64rem) {
+    .directorio-explorador { grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); }
+    .directorio--aplicacion .directorio-explorador .listado { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .directorio-explorador .mapa {
+        position: sticky;
+        top: calc(var(--alto-topbar) + .75rem);
+        height: calc(100dvh - var(--alto-topbar) - 1.5rem);
+    }
+    .directorio-explorador .mapa__lienzo { min-height: 0; }
+    .directorio-explorador .vista-toggle { display: none; }
+}
+
+@media (width < 64rem) {
+    .directorio--aplicacion > .contenido { padding-bottom: 5.5rem; }
+    .directorio-explorador .vista-toggle {
+        position: fixed;
+        z-index: 6;
+        inset-inline-start: 50%;
+        bottom: max(1rem, env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        border-radius: 999px;
+        box-shadow: var(--sombra-alta);
+        background: var(--superficie);
+        background: color-mix(in srgb, var(--superficie) 94%, transparent);
+        backdrop-filter: blur(12px);
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 24rem) {
+    .directorio-explorador .mapa__fila-coords { grid-column: 1; grid-row: auto; text-align: start; }
+}
+
+.directorio-explorador .filtros--rapidos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .5rem;
+    margin-block: .75rem .25rem;
+}
+.directorio-explorador .filtros--rapidos .campo { min-width: 0; margin-bottom: 0; }
+.directorio-explorador .filtros--rapidos select { width: 100%; min-height: 2.75rem; text-overflow: ellipsis; font-size: .85rem; }
+@media (max-width: 24rem) {
+    .directorio-explorador .filtros--rapidos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
