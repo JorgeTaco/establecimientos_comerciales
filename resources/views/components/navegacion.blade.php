@@ -42,14 +42,13 @@
             </nav>
 
             <nav class="navegacion__cuenta" aria-label="Cuenta">
-                @auth
-                    @if ($rolActivo && $usuario->suspendido_en === null)
-                        <span class="sello sello--neutro navegacion__rol">{{ $rolActivo }}</span>
-                    @endif
-                    <form method="post" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="navegacion__sesion">Cerrar sesión</button>
-                    </form>
+            @auth
+                @php($etiquetasRol = ['administrador' => 'Administrador', 'comercio' => 'Propietario', 'emprendedor' => 'Emprendedor'])
+                <span class="navegacion__rol" title="{{ $usuario->name }}">{{ $etiquetasRol[$usuario->rol] ?? $usuario->rol }}</span>
+                <form method="post" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="navegacion__sesion">Cerrar sesión</button>
+                </form>
                 @else
                     <a class="navegacion__entrada" href="{{ route('login') }}" @if (request()->routeIs('login')) aria-current="page" @endif>Iniciar sesión</a>
                     <a href="{{ route('registro') }}" @if (request()->routeIs('registro')) aria-current="page" @endif>Crear cuenta</a>

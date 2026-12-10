@@ -130,7 +130,7 @@
             formulario.append(nodo('span', 'Administrador'));
         } else {
             const rol = seleccionar('Rol de ' + usuario.name,
-                [['emprendedor', 'Emprendedor'], ['comercio', 'Comercio']], usuario.rol);
+                [['emprendedor', 'Emprendedor'], ['comercio', 'Propietario']], usuario.rol);
             const estadoCuenta = seleccionar('Estado de ' + usuario.name,
                 [['0', 'Activa'], ['1', 'Suspendida']], usuario.suspendido_en ? '1' : '0');
             formulario.append(rol, estadoCuenta, boton('Guardar', 'submit'));

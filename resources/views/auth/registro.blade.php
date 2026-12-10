@@ -2,7 +2,7 @@
     <div class="tarjeta">
         <h1 style="margin-top:0; font-size:1.35rem; margin-bottom:0.5rem;">Crear cuenta</h1>
         <p style="color:var(--tinta-suave); font-size:0.9rem; margin-bottom:1.5rem;">
-            Regístrate como emprendedor o como comercio para participar en el piloto.
+            Regístrate como emprendedor o como propietario de un comercio para participar en el piloto.
         </p>
 
         @if ($error ?? null)
@@ -41,7 +41,7 @@
                 </label>
                 <label style="display:inline-flex; align-items:center; gap:0.4rem; cursor:pointer;">
                     <input type="radio" name="rol" value="comercio">
-                    Comercio (recibe propuestas)
+                    Propietario (recibe propuestas)
                 </label>
             </div>
             <button type="submit" class="boton" id="btnRegistro" style="width:100%;">Crear cuenta</button>
