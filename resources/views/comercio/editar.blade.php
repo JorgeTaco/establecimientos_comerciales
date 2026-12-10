@@ -23,13 +23,24 @@
                     <option value="{{ $tipo }}"></option>
                 @endforeach
             </datalist>
-            @foreach (['latitud' => 90, 'longitud' => 180] as $campo => $limite)
-                <div class="campo">
-                    <label for="{{ $campo }}">{{ ucfirst($campo) }}</label>
-                    <input id="{{ $campo }}" name="{{ $campo }}" type="number" step="any" min="{{ -$limite }}" max="{{ $limite }}"
-                        value="{{ old($campo, $establecimiento[$campo] ?? '') }}">
+            <fieldset>
+                <legend>Ubicación en el mapa</legend>
+                <p class="pista" id="ubicacion-estado" role="status">Haz clic en el mapa o arrastra el marcador para ubicar el comercio.</p>
+                <div id="mapa-ubicacion" class="mapa-ubicacion" role="region" aria-label="Mapa para elegir la ubicación del comercio" tabindex="0"></div>
+                <div class="fila fila--acciones">
+                    <button type="button" class="boton boton--secundario" id="usar-ubicacion-actual" hidden>Usar mi ubicación actual</button>
+                    <button type="button" class="boton boton--secundario" id="quitar-ubicacion" hidden>Quitar ubicación</button>
                 </div>
-            @endforeach
+                <div class="fila">
+                    @foreach (['latitud' => 90, 'longitud' => 180] as $campo => $limite)
+                        <div class="campo">
+                            <label for="{{ $campo }}">{{ ucfirst($campo) }}</label>
+                            <input id="{{ $campo }}" name="{{ $campo }}" type="number" step="any" min="{{ -$limite }}" max="{{ $limite }}"
+                                value="{{ old($campo, $establecimiento[$campo] ?? '') }}" inputmode="decimal">
+                        </div>
+                    @endforeach
+                </div>
+            </fieldset>
             <div class="campo">
                 <label for="recepcion">Recepción de proveedores</label>
                 <select id="recepcion" name="recepcion_proveedores">
@@ -98,4 +109,30 @@
             <button type="submit" class="boton">Guardar establecimiento</button>
         </form>
     </section>
+
+    @push('styles')
+        <style>
+            .mapa-ubicacion {
+                height: 20rem;
+                margin-bottom: 0.5rem;
+                border: 1px solid var(--borde);
+                border-radius: var(--radio-chico);
+                overflow: hidden;
+            }
+            .mapa-ubicacion[aria-busy="true"] {
+                display: grid;
+                place-items: center;
+                background: var(--superficie-suave);
+            }
+            .mapa-ubicacion[aria-busy="true"]::after {
+                content: "Cargando mapa…";
+                color: var(--tinta-suave);
+            }
+            .pista--error { color: var(--negativo-texto, #b42318); }
+        </style>
+    @endpush
+
+    @push('scripts')
+        <script src="{{ asset('js/ubicacion-comercio.js') }}" defer></script>
+    @endpush
 </x-layout>

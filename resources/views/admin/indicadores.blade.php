@@ -9,6 +9,7 @@
 
     <nav class="admin-tabs" aria-label="Secciones">
         <a href="#indicadores">Resumen</a>
+        <a href="#establecimientos">Establecimientos</a>
         <a href="#importacion">Importar Excel</a>
         <a href="#categorias">Categorías</a>
         <a href="#usuarios">Usuarios</a>
@@ -43,6 +44,61 @@
             </div>
         </div>
         <p data-estado role="status"></p>
+    </section>
+
+    <section class="tarjeta admin-seccion" id="establecimientos" aria-labelledby="titulo-establecimientos">
+        <h2 id="titulo-establecimientos">Establecimientos</h2>
+        <p class="pista">Verifica las fichas, corrige su ubicación y revisa posibles duplicados antes de publicarlos en el directorio.</p>
+        <form class="fila" id="filtrar-establecimientos">
+            <div class="campo">
+                <label for="admin-buscar">Buscar</label>
+                <input id="admin-buscar" name="q" maxlength="100" placeholder="Nombre, dirección o sector">
+            </div>
+            <div class="campo">
+                <label for="admin-recepcion">Recepción</label>
+                <select id="admin-recepcion" name="recepcion">
+                    <option value="">Todas</option>
+                    <option value="recibe_propuestas">Recibe propuestas</option>
+                    <option value="por_confirmar">Por confirmar</option>
+                    <option value="no_recibe_por_ahora">No recibe por ahora</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="admin-verificacion">Verificación</label>
+                <select id="admin-verificacion" name="verificacion">
+                    <option value="">Todas</option>
+                    <option value="verificado">Verificadas</option>
+                    <option value="pendiente">Pendientes</option>
+                </select>
+            </div>
+            <button class="boton" type="submit">Filtrar</button>
+        </form>
+        <div data-lista></div>
+        <div class="fila fila--acciones" data-paginacion></div>
+        <p data-estado role="status"></p>
+
+        <details class="admin-duplicados">
+            <summary>Comprobar posibles duplicados</summary>
+            <p class="pista">Compara por nombre, dirección o teléfono antes de registrar un comercio.</p>
+            <form class="fila" id="comprobar-duplicados">
+                <div class="campo"><label for="dup-nombre">Nombre</label><input id="dup-nombre" name="nombre" maxlength="255" required></div>
+                <div class="campo">
+                    <label for="dup-tipo">Tipo</label>
+                    <input id="dup-tipo" name="tipo" maxlength="80" list="tipos-duplicados" required>
+                    <datalist id="tipos-duplicados">
+                        @foreach (['tienda', 'minimercado', 'supermercado', 'distribuidor', 'panaderia'] as $tipo)
+                            <option value="{{ $tipo }}"></option>
+                        @endforeach
+                    </datalist>
+                </div>
+                <div class="campo"><label for="dup-parroquia">Parroquia</label><input id="dup-parroquia" name="parroquia" maxlength="255" required></div>
+                <div class="campo"><label for="dup-direccion">Dirección</label><input id="dup-direccion" name="direccion" maxlength="255"></div>
+                <div class="campo"><label for="dup-telefono">Teléfono</label><input id="dup-telefono" name="telefono" maxlength="40"></div>
+                <button class="boton boton--secundario" type="submit">Buscar coincidencias</button>
+            </form>
+            <div id="duplicados-resultado"></div>
+            <p id="duplicados-estado" role="status"></p>
+        </details>
     </section>
 
     <section class="tarjeta admin-seccion" id="importacion">

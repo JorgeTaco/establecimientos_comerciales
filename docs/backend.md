@@ -147,6 +147,7 @@ Estados del seguimiento en orden comercial: `por_contactar`, `contactado`, `mues
 | PATCH `/usuarios/{id}` | `rol` y/o `suspendido`; devuelve `usuario` |
 | PATCH `/reportes/{id}` | `estado` (`resuelto` o `descartado`) y `resolucion`; devuelve `reporte` |
 | GET `/indicadores` | `indicadores.emprendedores_con_primer_pedido` y `indicadores.puntos_venta_activos` |
+| GET `/establecimientos` | Directorio administrativo paginado. Filtros `q`, `recepcion` y `verificacion` (`verificado` o `pendiente`); devuelve `establecimientos` y `meta` con total y páginas. No incluye datos de contacto. |
 | POST `/establecimientos/{id}/verificar` | Actualiza la fecha de verificación; devuelve `establecimiento` |
 | PATCH `/establecimientos/{id}/responsable` | `responsable_id` de un comercio activo o `null`; devuelve `responsable_id` |
 | POST `/establecimientos/duplicados` | Recibe una ficha normalizada y devuelve IDs en `candidatos` |

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\CacheComercial;
 use App\Support\CursorPaginacion;
 use App\Support\DatosEstablecimiento;
+use App\Support\FlujoComercial;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -154,6 +155,56 @@ class AdministracionController
         ]);
 
         return response()->json(['indicadores' => $indicadores]);
+    }
+
+    public function establecimientos(Request $request): JsonResponse
+    {
+        $datos = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'recepcion' => ['nullable', Rule::in(FlujoComercial::RECEPCION)],
+            'verificacion' => ['nullable', Rule::in(['verificado', 'pendiente'])],
+            'limite' => ['nullable', 'integer', 'between:1,50'],
+        ]);
+
+        $consulta = Establecimiento::query()
+            ->with('perfilComercial')
+            ->when($datos['q'] ?? null, function ($q, $texto) {
+                $patron = '%'.$texto.'%';
+                $q->where(fn ($sub) => $sub->whereLike('nombre', $patron)
+                    ->orWhereLike('parroquia', $patron)
+                    ->orWhereHas('perfilComercial', fn ($p) => $p
+                        ->whereLike('direccion', $patron)
+                        ->orWhereLike('sector', $patron)
+                        ->orWhereLike('canton', $patron)));
+            })
+            ->when($datos['recepcion'] ?? null, fn ($q, $estado) => $q->where('recepcion_proveedores', $estado))
+            ->when(($datos['verificacion'] ?? null) === 'verificado',
+                fn ($q) => $q->whereHas('perfilComercial', fn ($p) => $p->whereNotNull('verificado_en')))
+            ->when(($datos['verificacion'] ?? null) === 'pendiente',
+                fn ($q) => $q->where(fn ($sub) => $sub->whereDoesntHave('perfilComercial')
+                    ->orWhereHas('perfilComercial', fn ($p) => $p->whereNull('verificado_en'))))
+            ->orderBy('nombre')->orderBy('id');
+
+        $pagina = $consulta->paginate($datos['limite'] ?? 20);
+
+        return response()->json([
+            'establecimientos' => $pagina->getCollection()->map(fn (Establecimiento $e) => [
+                'id' => (string) $e->id,
+                'nombre' => $e->nombre,
+                'tipo' => $e->tipo,
+                'parroquia' => $e->parroquia,
+                'recepcionProveedores' => $e->recepcion_proveedores,
+                'direccion' => $e->perfilComercial?->direccion,
+                'verificadoEn' => $e->perfilComercial?->verificado_en?->toISOString(),
+                'actualizadoEn' => ($e->perfilComercial?->updated_at ?? $e->updated_at)?->toISOString(),
+                'tieneUbicacion' => $e->latitud !== null && $e->longitud !== null,
+            ])->values(),
+            'meta' => [
+                'total' => $pagina->total(),
+                'pagina' => $pagina->currentPage(),
+                'paginas' => $pagina->lastPage(),
+            ],
+        ]);
     }
 
     public function importacion(Request $request, DatosEstablecimiento $normalizador): JsonResponse

@@ -600,7 +600,7 @@ class ImportarEstablecimientos extends Command
 
         if ($rutaJson === null || $rutaJson === '') {
             $rutaJson = storage_path('app/importaciones/importacion-'.date('Ymd-His').'.json');
-        } elseif (! str_starts_with($rutaJson, DIRECTORY_SEPARATOR)) {
+        } elseif (! $this->esRutaAbsoluta($rutaJson)) {
             $rutaJson = base_path($rutaJson);
         }
 
@@ -633,5 +633,15 @@ class ImportarEstablecimientos extends Command
         if (str_starts_with($rutaJson, base_path())) {
             $this->warn('El reporte puede contener datos de contacto; no lo subas a Git.');
         }
+    }
+
+    /**
+     * Reconoce rutas absolutas de Unix, de Windows (C:\ o C:/) y de red (\\servidor).
+     */
+    private function esRutaAbsoluta(string $ruta): bool
+    {
+        return str_starts_with($ruta, '/')
+            || str_starts_with($ruta, '\\')
+            || preg_match('/^[A-Za-z]:[\/\\\\]/', $ruta) === 1;
     }
 }

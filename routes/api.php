@@ -71,6 +71,7 @@ Route::middleware('web')->group(function () {
         Route::get('/reportes', [AdministracionController::class, 'reportes']);
         Route::patch('/reportes/{reporte}', [AdministracionController::class, 'resolver'])->whereNumber('reporte');
         Route::get('/indicadores', [AdministracionController::class, 'indicadores']);
+        Route::get('/establecimientos', [AdministracionController::class, 'establecimientos']);
         Route::post('/establecimientos/importar', [AdministracionController::class, 'importacion'])->middleware('throttle:10,1');
         Route::post('/establecimientos/importar-archivo', ImportarArchivoController::class)->middleware('throttle:5,1');
         Route::post('/establecimientos/duplicados', [FichaEstablecimientoController::class, 'duplicados'])->middleware('throttle:30,1');

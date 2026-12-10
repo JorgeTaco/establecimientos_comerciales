@@ -8,6 +8,7 @@
     </header>
 
     <section aria-label="Resultados de compatibilidad">
+        <p class="aviso aviso--info" id="aviso-compatibilidad" role="note" hidden></p>
         <p id="estado-carga" role="status">Cargando comercios compatibles…</p>
         <div id="estado-error" class="mensaje mensaje--error" role="alert" hidden></div>
         <div id="estado-vacio" class="tarjeta estado-vacio" hidden>
@@ -29,6 +30,7 @@
             var error = document.getElementById('estado-error');
             var vacio = document.getElementById('estado-vacio');
             var visible = document.getElementById('lista-compatibles');
+            var avisoCompatibilidad = document.getElementById('aviso-compatibilidad');
 
             function cargar() {
                 fetch('/api/productos/{{ $producto->id }}/establecimientos-compatibles', {
@@ -41,6 +43,10 @@
                 })
                 .then(function (data) {
                     carga.hidden = true;
+                    if (data.aviso) {
+                        avisoCompatibilidad.textContent = data.aviso;
+                        avisoCompatibilidad.hidden = false;
+                    }
                     var comercios = data.establecimientos || [];
                     if (comercios.length === 0) {
                         vacio.hidden = false;
