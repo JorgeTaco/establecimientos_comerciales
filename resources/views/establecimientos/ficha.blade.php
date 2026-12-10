@@ -51,6 +51,7 @@
                             referrerpolicy="no-referrer-when-downgrade"></iframe>
                     </div>
                 @endif
+                <a href="{{ route('establecimientos.pdf', $establecimiento['id']) }}" class="boton boton--secundario">Descargar ficha PDF</a>
                 @if (auth()->user()?->rol === 'administrador' && auth()->user()->suspendido_en === null)
                     <a href="{{ route('comercio.editar', $establecimiento['id']) }}" class="boton boton--secundario">Editar ficha y ubicación</a>
                     <form method="post" action="{{ route('admin.verificar', $establecimiento['id']) }}">
