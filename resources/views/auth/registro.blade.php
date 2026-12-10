@@ -34,14 +34,14 @@
                 <input type="password" id="password_confirmation" name="password_confirmation" placeholder="••••••••••••" required autocomplete="new-password">
             </div>
             <div class="campo">
-                <label style="font-weight:600; margin-bottom:0.4rem;">¿Quién eres?</label>
-                <label style="display:inline-flex; align-items:center; gap:0.4rem; cursor:pointer; margin-right:1rem;">
+                <label style="font-weight:600; margin-bottom:0.4rem; display:block;">¿Quién eres?</label>
+                <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; margin-bottom:0.5rem;">
                     <input type="radio" name="rol" value="emprendedor" checked>
-                    Emprendedor (oferta productos)
+                    <span>Emprendedor (oferta productos)</span>
                 </label>
-                <label style="display:inline-flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
                     <input type="radio" name="rol" value="comercio">
-                    Propietario (recibe propuestas)
+                    <span>Propietario (recibe propuestas)</span>
                 </label>
             </div>
             <button type="submit" class="boton" id="btnRegistro" style="width:100%;">Crear cuenta</button>
