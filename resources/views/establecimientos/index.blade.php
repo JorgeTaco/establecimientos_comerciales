@@ -11,9 +11,9 @@
     <meta name="theme-color" content="#0A192F">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="{{ asset('css/establecimientos.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/navegacion.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/navegacion.css') }}?v=3">
     <link rel="stylesheet" href="{{ asset('css/tema.css') }}">
     <link rel="stylesheet" href="{{ asset('css/mapas.css') }}">
 </head>
@@ -151,6 +151,7 @@
                             </div>
                             <button type="submit" class="boton boton--secundario">Buscar cerca</button>
                             <button type="button" class="boton boton--secundario" id="usar-ubicacion">Usar mi ubicación</button>
+                            <button type="button" class="boton boton--secundario" id="usar-centro">Usar el centro de Latacunga</button>
                             <p id="ubicacion-aviso" role="status"></p>
                         </form>
                     </details>
@@ -263,8 +264,8 @@
     </script>
 
     <script src="{{ asset('js/datos-establecimientos.js') }}?v=4" defer></script>
-    <script src="{{ asset('js/mapas.js') }}" data-ruta-url="{{ config('mapas.ruta_url') }}" defer></script>
-    <script src="{{ asset('js/establecimientos.js') }}?v=5" defer></script>
+    <script src="{{ asset('js/mapas.js') }}?v=2" data-ruta-url="{{ config('mapas.ruta_url') }}" defer></script>
+    <script src="{{ asset('js/establecimientos.js') }}?v=6" defer></script>
     <script src="{{ asset('js/pwa.js') }}" defer></script>
 </body>
 </html>

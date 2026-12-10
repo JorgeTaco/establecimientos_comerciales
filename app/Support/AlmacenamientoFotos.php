@@ -25,7 +25,24 @@ class AlmacenamientoFotos
 
         $ruta = $archivo->store('fotos', 'public');
 
-        return $ruta === false ? null : Storage::disk('public')->url($ruta);
+        return $ruta === false ? null : url('storage/'.$ruta);
+    }
+
+    public static function urlVisible(?string $url): ?string
+    {
+        if ($url === null) {
+            return null;
+        }
+
+        $partes = parse_url($url);
+        $ruta = $partes['path'] ?? '';
+        if (in_array(strtolower($partes['host'] ?? ''), ['localhost', '127.0.0.1', '[::1]'], true)
+            && preg_match('~^/storage/(fotos/[a-zA-Z0-9]+\.(?:jpe?g|png|webp))$~i', $ruta, $archivo)
+            && Storage::disk('public')->exists($archivo[1])) {
+            return url($ruta);
+        }
+
+        return $url;
     }
 
     private function subirASupabase(UploadedFile $archivo, string $urlBase, string $clave, string $bucket): ?string

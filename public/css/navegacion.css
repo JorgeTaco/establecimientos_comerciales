@@ -186,6 +186,33 @@
 .navegacion--app nav a[aria-current] { color: var(--verde); border-color: transparent; }
 .navegacion--app nav .navegacion__entrada { background: var(--primario); color: var(--sobre-verde); }
 .navegacion--app nav .navegacion__entrada:hover { background: #1D4ED8; }
+.navegacion--app .navegacion__rol {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .35rem .7rem;
+    border: 1px solid #4ade80;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #14532d;
+    font-size: .875rem;
+    font-weight: 800;
+}
+.navegacion--app .navegacion__rol::before {
+    width: .45rem;
+    height: .45rem;
+    border-radius: 50%;
+    background: #16a34a;
+    content: "";
+}
+@media (prefers-color-scheme: dark) {
+    .navegacion--app .navegacion__rol {
+        border-color: #22c55e;
+        background: #052e16;
+        color: #bbf7d0;
+    }
+    .navegacion--app .navegacion__rol::before { background: #4ade80; }
+}
 .navegacion__control {
     display: none;
     align-items: center;

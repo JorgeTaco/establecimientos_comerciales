@@ -73,12 +73,7 @@
                 <label for="presentacion">Presentación</label>
                 <input id="presentacion" name="presentacion" maxlength="255" value="{{ old('presentacion') }}">
             </div>
-            <div class="campo">
-                <label for="archivo_foto">Fotografía</label>
-                <input id="archivo_foto" name="archivo_foto" type="file" accept="image/jpeg,image/png,image/webp">
-                <label for="foto_url">O enlace a la fotografía</label>
-                <input id="foto_url" name="foto_url" type="url" maxlength="2048" value="{{ old('foto_url') }}">
-            </div>
+            @include('productos.fotografia')
             <div class="campo">
                 <label for="documentacion">Documentación, una entrada por línea</label>
                 <textarea id="documentacion" name="documentacion" rows="3">{{ old('documentacion') }}</textarea>
@@ -90,6 +85,7 @@
     </div>
 
     @push('styles')
+    <link rel="stylesheet" href="{{ asset('css/productos.css') }}">
     <style>
         #formProducto { display: flex; flex-direction: column; gap: 0; }
         #formProducto .campo:last-child { margin-bottom: 1.25rem; }
@@ -98,5 +94,5 @@
     </style>
     @endpush
 
-    <script src="{{ asset('js/producto-formulario.js') }}" defer></script>
+    <script src="{{ asset('js/producto-formulario.js') }}?v=2" defer></script>
 </x-layout>

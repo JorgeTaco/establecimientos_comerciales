@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Categoria;
 use App\Models\Establecimiento;
+use Database\Seeders\EstablecimientoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,6 +17,9 @@ class DatosFicticiosTest extends TestCase
         $this->seed();
 
         $this->assertDatabaseCount('categorias', 9);
+        $this->assertDatabaseCount('establecimientos', 0);
+        $this->seed(EstablecimientoSeeder::class);
+
         $this->assertDatabaseCount('establecimientos', 3);
         $this->assertDatabaseCount('perfiles_comerciales', 3);
         foreach (['Leche', 'Queso', 'Yogurt', 'Mantequilla'] as $nombre) {

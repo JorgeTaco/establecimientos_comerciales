@@ -102,20 +102,19 @@
 
         if (botonActual) {
             botonActual.hidden = false;
-            botonActual.addEventListener('click', function () {
-                if (!navigator.geolocation) {
-                    avisar('Tu navegador no permite obtener la ubicación actual.', true);
-                    return;
+            botonActual.addEventListener('click', async function () {
+                botonActual.disabled = true;
+                avisar('Buscando una ubicación precisa…');
+                try {
+                    var ubicacion = await mapas.ubicacionActual();
+                    colocarMarcador(ubicacion.lat, ubicacion.lng, true);
+                    escribirCoordenadas(ubicacion.lat, ubicacion.lng, 'Precisión estimada: ±' + ubicacion.precision
+                        + ' m. Revisa el marcador y ajústalo antes de guardar.');
+                } catch (error) {
+                    avisar(error.message + ' Elige el punto en el mapa.', true);
+                } finally {
+                    botonActual.disabled = false;
                 }
-                avisar('Obteniendo tu ubicación…');
-                navigator.geolocation.getCurrentPosition(function (posicion) {
-                    var lat = posicion.coords.latitude;
-                    var lon = posicion.coords.longitude;
-                    colocarMarcador(lat, lon, true);
-                    escribirCoordenadas(lat, lon, 'Ubicación actual aplicada. Ajústala arrastrando el marcador si hace falta.');
-                }, function () {
-                    avisar('No pudimos obtener tu ubicación. Elige el punto en el mapa.', true);
-                }, { enableHighAccuracy: true, timeout: 10000 });
             });
         }
 

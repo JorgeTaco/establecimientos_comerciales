@@ -6,6 +6,9 @@
     <div class="panel-ruta__acciones">
         <button type="button" class="boton" data-ruta-origen="centro">Desde el centro de Latacunga</button>
         <button type="button" class="boton boton--secundario" data-ruta-origen="ubicacion">Desde mi ubicación</button>
+        <button type="button" class="boton boton--secundario" data-ruta-origen="manual">Elegir salida en el mapa</button>
+        <button type="button" class="boton boton--secundario" data-ruta-centro-mapa hidden>Marcar el centro del mapa</button>
+        <button type="button" class="boton" data-ruta-confirmar hidden>Confirmar salida</button>
     </div>
     <p class="pista" role="status" data-ruta-estado></p>
     <dl class="panel-ruta__resumen" data-ruta-resumen hidden>

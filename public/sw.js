@@ -1,6 +1,6 @@
 /* El directorio y las sesiones siempre se consultan en la red. */
 const PREFIJO = 'establecimientos-';
-const CACHE = PREFIJO + 'v2';
+const CACHE = PREFIJO + 'v3';
 const OFFLINE = '/offline.html';
 const PRECACHE = [
     OFFLINE,
@@ -11,9 +11,7 @@ const PRECACHE = [
     '/css/navegacion.css',
     '/css/establecimientos.css',
     '/css/mapas.css',
-    '/js/mapas.js',
-    '/vendor/leaflet/leaflet.js',
-    '/vendor/leaflet/leaflet.css'
+    '/js/mapas.js'
 ];
 
 self.addEventListener('install', (evento) => {

@@ -1,4 +1,7 @@
 <x-layout titulo="{{ $producto->nombre }}">
+    @push('styles')
+        <link rel="stylesheet" href="{{ asset('css/productos.css') }}">
+    @endpush
     <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap;">
         <div>
             <h1 style="margin:0; font-size:1.35rem;">{{ $producto->nombre }}</h1>
@@ -21,7 +24,13 @@
     </div>
 
     @if ($producto->foto_url)
-        <img src="{{ $producto->foto_url }}" alt="" loading="lazy" width="160" referrerpolicy="no-referrer">
+        <figure class="producto-foto producto-foto--detalle">
+            <div class="producto-foto__vista">
+                <img src="{{ $producto->foto_url }}" alt="Foto de {{ $producto->nombre }}" referrerpolicy="no-referrer"
+                    onerror="this.hidden = true; this.parentElement.nextElementSibling.textContent = 'La foto guardada no está disponible.'">
+            </div>
+            <figcaption>Foto guardada</figcaption>
+        </figure>
     @endif
 
     @if (session('status'))

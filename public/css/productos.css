@@ -1,0 +1,82 @@
+.producto-foto {
+    min-width: 0;
+    margin: 0 0 1.25rem;
+    padding: .9rem;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-chico);
+    background: var(--superficie);
+}
+
+.producto-foto legend {
+    padding-inline: .3rem;
+    font-weight: 700;
+}
+
+.producto-foto__vista {
+    display: grid;
+    place-items: center;
+    min-height: 10rem;
+    overflow: hidden;
+    border: 1px dashed var(--borde-fuerte);
+    border-radius: var(--radio-chico);
+    background: var(--superficie-suave);
+    color: var(--tinta-suave);
+}
+
+.producto-foto__vista img {
+    display: block;
+    width: 100%;
+    height: clamp(10rem, 36vw, 18rem);
+    object-fit: contain;
+}
+
+.producto-foto__vista p {
+    margin: 0;
+    padding: 1rem;
+}
+
+.producto-foto__estado {
+    margin: .65rem 0 1rem;
+    color: var(--tinta);
+    font-size: .875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.producto-foto__estado.is-error { color: var(--negativo-texto); }
+.producto-foto__enlace { margin-block: .75rem; }
+.producto-foto__enlace summary { cursor: pointer; color: var(--verde); }
+.producto-foto__enlace .campo { margin-top: .6rem; }
+
+.producto-foto--detalle { padding: 0; overflow: hidden; }
+.producto-foto--detalle .producto-foto__vista { border: 0; border-radius: 0; }
+.producto-foto--detalle figcaption { padding: .6rem .9rem; color: var(--tinta-suave); font-size: .875rem; }
+
+.producto-foto__miniatura {
+    flex: none;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-chico);
+    background: var(--superficie-suave);
+    object-fit: cover;
+}
+
+.producto-lista__item {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .65rem 1rem;
+    padding: .85rem 1rem;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-chico);
+    background: var(--superficie);
+}
+
+.producto-lista__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+@media (max-width: 36rem) {
+    .producto-lista__acciones { flex-basis: 100%; }
+}

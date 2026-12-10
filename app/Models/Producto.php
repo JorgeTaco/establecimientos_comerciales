@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\AlmacenamientoFotos;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +23,11 @@ class Producto extends Model
     public function categoria(): BelongsTo
     {
         return $this->belongsTo(Categoria::class);
+    }
+
+    protected function fotoUrl(): Attribute
+    {
+        return Attribute::get(AlmacenamientoFotos::urlVisible(...));
     }
 
     protected function casts(): array

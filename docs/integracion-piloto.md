@@ -9,10 +9,11 @@ Usen Laravel y Blade en el mismo origen. Cada integrante debe apuntar su `.env` 
 ```bash
 php artisan migrate
 php artisan db:seed
+php artisan db:seed --class=EstablecimientoSeeder
 php artisan serve
 ```
 
-`db:seed` carga el catálogo y tres comercios ficticios. Para una base destinada a importar la encuesta, ejecuten solo `php artisan db:seed --class=CategoriaSeeder`. El catálogo incluye Lácteos, Leche, Queso, Yogurt y Mantequilla. Para crear cuentas de prueba, ejecuten `php artisan usuario:crear correo@ejemplo.test` en una terminal interactiva. El rol predeterminado es emprendedor y `--rol` permite elegir comercio o administrador para una cuenta nueva. La contraseña se introduce de forma oculta.
+`db:seed` carga el catálogo y las cuentas locales. El seeder `EstablecimientoSeeder` añade tres comercios ficticios a una base de pruebas. Para preparar las categorías antes de importar la encuesta, ejecuten `php artisan db:seed --class=CategoriaSeeder`. El catálogo incluye Lácteos, Leche, Queso, Yogurt y Mantequilla. Para crear cuentas de prueba, ejecuten `php artisan usuario:crear correo@ejemplo.test` en una terminal interactiva. El rol predeterminado es emprendedor y `--rol` permite elegir comercio o administrador para una cuenta nueva. La contraseña se introduce de forma oculta.
 
 ## Michelle: listado, mapa y flujos con sesión
 

@@ -111,11 +111,21 @@
 
     function ubicacionActual() {
         if (!window.isSecureContext || !navigator.geolocation) {
-            return Promise.reject(new Error('Ubicación no disponible.'));
+            return Promise.reject(new Error('La ubicación automática requiere un navegador compatible y acceso por HTTPS o desde este equipo.'));
         }
         return new Promise((resolve, reject) => {
-            navigator.geolocation.getCurrentPosition(({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude }),
-                reject, { timeout: 10000, maximumAge: 60000 });
+            navigator.geolocation.getCurrentPosition(({ coords }) => {
+                const precision = Math.ceil(coords.accuracy);
+                if (!Number.isFinite(coords.accuracy) || coords.accuracy < 0 || precision > 500) {
+                    reject(new Error('El dispositivo solo obtuvo una ubicación aproximada.'));
+                    return;
+                }
+                resolve({ lat: coords.latitude, lng: coords.longitude, precision });
+            }, error => {
+                reject(new Error(error.code === 1
+                    ? 'El navegador bloqueó el permiso de ubicación.'
+                    : 'No se pudo obtener una ubicación precisa.'));
+            }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
         });
     }
 
@@ -148,15 +158,29 @@
         const resumen = panel.querySelector('[data-ruta-resumen]');
         const externo = panel.querySelector('[data-ruta-externo]');
         const botones = Array.from(panel.querySelectorAll('[data-ruta-origen]'));
+        const confirmar = panel.querySelector('[data-ruta-confirmar]');
+        const usarCentroMapa = panel.querySelector('[data-ruta-centro-mapa]');
         let destino;
         let capa;
         let solicitud;
         let disparador;
+        let mapaOrigen;
+        let marcadorOrigen;
+
+        function quitarSelector() {
+            mapaOrigen?.off('click', elegirPunto);
+            marcadorOrigen?.remove();
+            mapaOrigen = null;
+            marcadorOrigen = null;
+            confirmar.hidden = true;
+            usarCentroMapa.hidden = true;
+        }
 
         function cerrar(devolverFoco = true) {
             solicitud?.abort();
             solicitud = null;
             botones.forEach(boton => boton.disabled = false);
+            quitarSelector();
             capa?.remove();
             capa = null;
             panel.hidden = true;
@@ -178,30 +202,80 @@
             botones[0].focus({ preventScroll: true });
         }
 
-        async function calcular(desdeUbicacion) {
+        function elegirPunto(evento) {
+            if (marcadorOrigen) {
+                marcadorOrigen.setLatLng(evento.latlng);
+            } else {
+                marcadorOrigen = marcador({
+                    nombre: 'Punto de partida', latitud: evento.latlng.lat, longitud: evento.latlng.lng
+                }, { draggable: true }).addTo(mapaOrigen);
+                marcadorOrigen.on('dragend', () => {
+                    aviso.textContent = 'Punto de partida ajustado. Confírmalo para calcular la ruta.';
+                });
+            }
+            confirmar.hidden = false;
+            aviso.textContent = 'Revisa el punto de partida. Puedes moverlo antes de confirmar.';
+        }
+
+        async function seleccionarOrigen(automatico) {
+            if (solicitud) return;
+            const turno = new AbortController();
+            solicitud = turno;
+            botones.forEach(boton => boton.disabled = true);
+            quitarSelector();
+            capa?.remove();
+            capa = null;
+            resumen.hidden = true;
+            aviso.textContent = automatico ? 'Buscando una ubicación precisa…' : 'Preparando el mapa…';
+
+            try {
+                let posicion;
+                let mensaje;
+                if (automatico) {
+                    try {
+                        posicion = await ubicacionActual();
+                    } catch (error) {
+                        mensaje = error.message;
+                    }
+                }
+                if (turno.signal.aborted) return;
+                const mapa = await obtenerMapa();
+                if (turno.signal.aborted) return;
+                mapaOrigen = mapa;
+                mapaOrigen.invalidateSize({ pan: false });
+                mapaOrigen.on('click', elegirPunto);
+                usarCentroMapa.hidden = false;
+                if (posicion) {
+                    mapaOrigen.setView(posicion, 15);
+                    elegirPunto({ latlng: posicion });
+                    aviso.textContent = 'Precisión estimada: ±' + posicion.precision + ' m. Confirma o mueve el punto.';
+                } else {
+                    mapaOrigen.setView(centro, 13);
+                    aviso.textContent = (mensaje ? mensaje + ' ' : '') + 'Elige el punto de partida en el mapa.';
+                }
+            } catch {
+                if (!turno.signal.aborted) aviso.textContent = 'No se pudo abrir el mapa. Intenta de nuevo.';
+            } finally {
+                if (solicitud === turno) {
+                    solicitud = null;
+                    botones.forEach(boton => boton.disabled = false);
+                }
+            }
+        }
+
+        async function calcular(origen, descripcion) {
             if (solicitud) return;
             const turno = new AbortController();
             const objetivo = destino;
             solicitud = turno;
             botones.forEach(boton => boton.disabled = true);
+            quitarSelector();
             capa?.remove();
             capa = null;
             resumen.hidden = true;
             let tiempoLimite;
 
             try {
-                let origen = centro;
-                if (desdeUbicacion) {
-                    aviso.textContent = 'Obteniendo tu ubicación…';
-                    try {
-                        origen = await ubicacionActual();
-                    } catch {
-                        if (solicitud === turno) aviso.textContent = 'No pudimos obtener tu ubicación. Puedes salir desde el centro de Latacunga.';
-                        return;
-                    }
-                }
-                if (turno.signal.aborted) return;
-
                 aviso.textContent = 'Calculando la ruta en auto…';
                 const mapa = await obtenerMapa();
                 if (turno.signal.aborted) return;
@@ -221,7 +295,7 @@
                 panel.querySelector('[data-ruta-distancia]').textContent = kilometros + ' km';
                 panel.querySelector('[data-ruta-tiempo]').textContent = Math.max(1, Math.round(ruta.duration / 60)) + ' min';
                 resumen.hidden = false;
-                aviso.textContent = desdeUbicacion ? 'Salida desde tu ubicación.' : 'Salida desde el centro de Latacunga.';
+                aviso.textContent = descripcion;
             } catch {
                 if (solicitud === turno) {
                     aviso.textContent = 'No se pudo calcular la ruta. Puedes reintentar o abrir la ubicación en OpenStreetMap.';
@@ -235,11 +309,26 @@
             }
         }
 
-        botones.forEach(boton => boton.addEventListener('click', () => calcular(boton.dataset.rutaOrigen === 'ubicacion')));
+        botones.forEach(boton => boton.addEventListener('click', () => {
+            const opcion = boton.dataset.rutaOrigen;
+            if (opcion === 'centro') {
+                calcular(centro, 'Salida desde el centro de Latacunga.');
+            } else {
+                seleccionarOrigen(opcion === 'ubicacion');
+            }
+        }));
+        confirmar.addEventListener('click', () => {
+            if (marcadorOrigen) calcular(marcadorOrigen.getLatLng(), 'Salida desde el punto confirmado en el mapa.');
+        });
+        usarCentroMapa.addEventListener('click', () => {
+            if (!mapaOrigen) return;
+            elegirPunto({ latlng: mapaOrigen.getCenter() });
+            confirmar.focus({ preventScroll: true });
+        });
         panel.querySelector('[data-ruta-cerrar]').addEventListener('click', () => cerrar());
         return { abrir, cerrar };
     }
 
     document.querySelectorAll('[data-leyenda-mapa]').forEach(pintarLeyenda);
-    window.MapasComerciales = { crear, marcador, ajustar, tieneCoordenadas, panelRuta };
+    window.MapasComerciales = { crear, marcador, ajustar, tieneCoordenadas, ubicacionActual, panelRuta };
 })();

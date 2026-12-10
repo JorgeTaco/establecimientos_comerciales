@@ -1,4 +1,7 @@
 <x-layout titulo="Mis productos">
+    @push('styles')
+        <link rel="stylesheet" href="{{ asset('css/productos.css') }}">
+    @endpush
     <div class="fila">
         <form method="post" action="{{ route('catalogo.compartir') }}">
             @csrf
@@ -46,7 +49,11 @@
     @else
         <div class="listado" style="display:grid; gap:0.75rem; padding:0; list-style:none;">
             @foreach ($productos as $producto)
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:0.85rem 1rem; background:var(--superficie); border:1px solid var(--borde); border-radius:var(--radio-chico);">
+                <div class="producto-lista__item">
+                    @if ($producto->foto_url)
+                        <img class="producto-foto__miniatura" src="{{ $producto->foto_url }}" alt="" loading="lazy"
+                            width="56" height="56" referrerpolicy="no-referrer" onerror="this.hidden = true">
+                    @endif
                     <div style="flex:1; min-width:0;">
                         <div class="oportunidad__nombre" style="font-weight:600; margin-bottom:0.15rem;">{{ $producto->nombre }}</div>
                         <div class="oportunidad__meta" style="font-size:0.82rem; color:var(--tinta-suave);">
@@ -55,7 +62,7 @@
                             @if ($producto->requiere_refrigeracion === true) · Refrigeración @endif
                         </div>
                     </div>
-                    <div style="display:flex; gap:0.5rem; flex-shrink:0;">
+                    <div class="producto-lista__acciones">
                         <a href="{{ route('productos.show', ['producto' => $producto->id]) }}" class="boton boton--secundario" style="padding:0.4rem 0.8rem; font-size:0.85rem;">Ver</a>
                         @if ($producto->archivado_en === null)
                             <a href="{{ route('productos.compatibles', ['producto' => $producto->id]) }}" class="boton" style="padding:0.4rem 0.8rem; font-size:0.85rem;">Comercios compatibles</a>

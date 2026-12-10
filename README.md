@@ -38,7 +38,7 @@ Instala PHP **8.3 o superior** y Composer. PHP necesita las extensiones de Larav
    ```
 
 2. Para MySQL local, crea la base `establecimientos_comerciales` con codificación `utf8mb4`. Para Supabase, usa `DB_CONNECTION=pgsql` y `DB_SSLMODE=require`. En ambos casos, configura `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` y `DB_PASSWORD` en `.env`.
-3. En una base nueva de demostración, migra, carga las fichas ficticias y enlaza las fotos. Una base existente como Supabase se puede revisar con `php artisan migrate:status`. En una base nueva destinada a la encuesta real, usa únicamente `php artisan db:seed --class=CategoriaSeeder` si aún faltan las categorías.
+3. En una base local nueva, aplica las migraciones y prepara las categorías, las cuentas locales y el enlace de fotos. El seeder de establecimientos ficticios está disponible con `php artisan db:seed --class=EstablecimientoSeeder` para una base personal de pruebas. En una base existente como Supabase revisa `php artisan migrate:status`.
 
    ```bash
    php artisan migrate
@@ -93,11 +93,19 @@ php artisan serve
 
 Usa las contraseñas locales acordadas por el equipo. Si una cuenta existente tiene otra contraseña, el responsable de esa base puede cambiarla con `php artisan usuario:crear correo@ejemplo.test --actualizar-clave`. Si la sesión desaparece al entrar o el formulario devuelve 419, usa el mismo dominio, esquema y puerto en `APP_URL` y en el navegador. En HTTP local, deja `SESSION_DOMAIN=null` y `SESSION_SECURE_COOKIE=false`, ejecuta `php artisan config:clear` y vuelve a abrir el formulario.
 
+### Fotos de productos
+
+En una instalación local, ejecuta `php artisan storage:link` para publicar las fotos guardadas en `storage/app/public/fotos`. Configura PHP con `upload_max_filesize` de al menos `4M` y `post_max_size` superior a `4M` para admitir el tamaño completo.
+
+Para compartir los archivos entre instalaciones, configura `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` y `SUPABASE_STORAGE_BUCKET` en el `.env` de cada servidor con el mismo almacenamiento público de Supabase. Mantén la clave de servicio en el servidor. La conexión PostgreSQL compartida conserva las fichas y los enlaces; los archivos locales permanecen en el equipo donde se subieron.
+
 ### Caché y rendimiento local
 
 En una instalación de un solo servidor, `.env.example` usa `SESSION_DRIVER=file` y `CACHE_STORE=file`. Para aplicarlo en una copia que ya tenía `.env`, cambia esos dos valores y ejecuta `php artisan config:clear`. Laravel necesita escribir en `storage/framework`. Al pasar de sesiones de base de datos a archivos, vuelve a iniciar sesión. Si despliegas varias instancias de Laravel, usa un almacén compartido para la sesión y la caché.
 
 El directorio conserva hasta seis vistas públicas recientes durante cinco minutos en el navegador. Al volver a una vista guardada, se muestran las fichas o ubicaciones inmediatamente mientras se actualizan desde Laravel. Las cuentas, fichas privadas y búsquedas por ubicación personal se gestionan aparte de esa caché.
+
+En móvil y en equipos que el navegador identifica con hasta 4 GB de memoria, hasta cuatro procesadores lógicos o ahorro de datos, el directorio empieza por la lista. Usa **Mapa** o **Cargar mapa** para descargar las ubicaciones y abrir el mapa.
 
 ### Entrega al docente
 
@@ -125,7 +133,7 @@ Consulta las [pantallas y sus rutas](docs/frontend.md), el [contrato de la API](
 | Edición de ubicación | Leaflet y geolocalización del navegador | Selecciona o arrastra el punto. Los campos manuales permiten registrar coordenadas con el mapa indisponible. |
 | Cómo llegar | OSRM sobre datos de OpenStreetMap | Calcula la ruta en auto al elegir el origen. La pantalla muestra el recorrido, el tiempo estimado y la distancia. |
 
-En una exposición puedes elegir **Desde el centro de Latacunga** sin pedir permisos de ubicación. **Desde mi ubicación** requiere permiso del navegador y un origen seguro. Los mapas y el cálculo de rutas usan Internet. Cuando el cálculo falla, puedes reintentar o abrir el punto en OpenStreetMap.
+En una exposición puedes elegir **Desde el centro de Latacunga** sin pedir permisos de ubicación. **Desde mi ubicación** solicita una lectura nueva y muestra el punto y la precisión estimada antes de calcular la ruta. Si el navegador ubica el punto en otro lugar o solo obtiene una lectura aproximada, elige la salida en el mapa. La ubicación automática requiere permiso del navegador y HTTPS o acceso local mediante `localhost` o `127.0.0.1`. Los mapas y el cálculo de rutas usan Internet.
 
 El fondo público de OpenStreetMap es un servicio sin garantía de disponibilidad. El servidor público de rutas de FOSSGIS limita el uso a una petición por segundo. Para demostraciones simultáneas con volumen sostenido, configura `MAPAS_RUTA_URL` con la URL hasta `/route/v1/driving/` de una instancia propia de OSRM. Se conserva el mismo mapa y la misma interfaz. [Política de teselas de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/) · [Política del servidor de rutas](https://routing.openstreetmap.de/about.html)
 

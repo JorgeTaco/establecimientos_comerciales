@@ -8,6 +8,9 @@
 
     var POR_PAGINA = 24;
     var escritorio = window.matchMedia('(min-width: 64rem)');
+    var mapaAutomatico = !navigator.connection?.saveData
+        && !(navigator.deviceMemory > 0 && navigator.deviceMemory <= 4)
+        && !(navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
 
     var dom = {
         filtrosActivos: document.getElementById('filtros-activos'),
@@ -18,6 +21,7 @@
         categoria: document.getElementById('filtro-categoria'),
         buscarCerca: document.getElementById('buscar-cerca'),
         usarUbicacion: document.getElementById('usar-ubicacion'),
+        usarCentro: document.getElementById('usar-centro'),
         ubicacionAviso: document.getElementById('ubicacion-aviso'),
         interes: document.getElementById('filtro-interes'),
         ubicados: document.getElementById('filtro-ubicados'),
@@ -38,6 +42,7 @@
         directorioVacio: document.getElementById('directorio-vacio'),
         botonLista: document.getElementById('boton-lista'),
         botonMapa: document.getElementById('boton-mapa'),
+        atajoMapa: document.querySelector('.directorio-explorador__atajos a[href="#vista-mapa"]'),
         vistaLista: document.getElementById('vista-lista'),
         vistaMapa: document.getElementById('vista-mapa'),
         mapa: document.getElementById('mapa'),
@@ -73,6 +78,7 @@
         ubicacionesPintadas: null,
         cargaMapa: null,
         mapaError: false,
+        mapaSolicitado: window.location.hash === '#vista-mapa',
         ruta: null,
         consulta: 0,
         temporizadorBusqueda: null,
@@ -391,18 +397,26 @@
             dom.ubicacionAviso.textContent = 'Búsqueda por radio activada.';
             aplicarFiltros();
         });
-        dom.usarUbicacion.addEventListener('click', function () {
-            if (!navigator.geolocation || !window.isSecureContext) {
-                dom.ubicacionAviso.textContent = 'Ingresa las coordenadas de origen para buscar por radio.';
-                return;
+        dom.usarUbicacion.addEventListener('click', async function () {
+            dom.usarUbicacion.disabled = true;
+            dom.ubicacionAviso.textContent = 'Buscando una ubicación precisa…';
+            try {
+                var ubicacion = await mapas.ubicacionActual();
+                dom.buscarCerca.elements.latitud.value = ubicacion.lat;
+                dom.buscarCerca.elements.longitud.value = ubicacion.lng;
+                dom.ubicacionAviso.textContent = 'Precisión estimada: ±' + ubicacion.precision
+                    + ' m. Revisa las coordenadas y pulsa Buscar cerca.';
+            } catch (error) {
+                dom.ubicacionAviso.textContent = (mapas ? error.message : 'La ubicación automática no está disponible.')
+                    + ' Puedes usar el centro de Latacunga o ingresar las coordenadas.';
+            } finally {
+                dom.usarUbicacion.disabled = false;
             }
-            navigator.geolocation.getCurrentPosition(function (posicion) {
-                dom.buscarCerca.elements.latitud.value = posicion.coords.latitude;
-                dom.buscarCerca.elements.longitud.value = posicion.coords.longitude;
-                dom.buscarCerca.requestSubmit();
-            }, function () {
-                dom.ubicacionAviso.textContent = 'No se obtuvo la ubicación. Puedes ingresar las coordenadas manualmente.';
-            });
+        });
+        dom.usarCentro.addEventListener('click', function () {
+            dom.buscarCerca.elements.latitud.value = config.centro.lat;
+            dom.buscarCerca.elements.longitud.value = config.centro.lng;
+            dom.buscarCerca.requestSubmit();
         });
 
         dom.ubicados.addEventListener('change', function (evento) {
@@ -455,7 +469,17 @@
             });
         });
         dom.cargarMapa.addEventListener('click', function () {
+            if (!mapaAutomatico && !estado.mapaSolicitado) {
+                estado.mapaSolicitado = true;
+                document.getElementById('mapa-titulo').focus({ preventScroll: true });
+                actualizarVistaMapa();
+                return;
+            }
             iniciarMapa().then(actualizarVistaMapa).catch(actualizarVistaMapa);
+        });
+        dom.atajoMapa.addEventListener('click', function () {
+            estado.mapaSolicitado = true;
+            actualizarVistaMapa();
         });
 
         // Ficha: cerrar con el botón, el fondo o Escape.
@@ -688,6 +712,7 @@
 
     function activarVista(vista) {
         estado.vista = vista;
+        if (vista === 'mapa') estado.mapaSolicitado = true;
 
         [dom.botonLista, dom.botonMapa].forEach(function (boton, indice) {
             var activo = (indice === 0) === (vista === 'lista');
@@ -761,6 +786,13 @@
     function actualizarVistaMapa() {
         if (dom.vistaMapa.hidden || !estado.busqueda) return;
 
+        if (!mapaAutomatico && !estado.mapaSolicitado) {
+            dom.mapaAvisoTexto.textContent = 'Abre el mapa para ver dónde están los comercios.';
+            dom.cargarMapa.textContent = 'Cargar mapa';
+            mostrar(dom.cargarMapa);
+            return;
+        }
+
         var lista = estado.busqueda.ubicaciones;
         if (lista === null) {
             cargarUbicaciones();
@@ -779,6 +811,7 @@
         if (lista.length && mapas && !estado.cargaMapa && !estado.mapaError) {
             iniciarMapa().then(actualizarVistaMapa).catch(actualizarVistaMapa);
         }
+        dom.cargarMapa.textContent = 'Reintentar mapa';
         dom.cargarMapa.hidden = !lista.length || !estado.mapaError || !mapas;
         renderAvisoMapa(lista, !mapas || estado.mapaError ? 'fallo' : 'cargando');
     }
@@ -865,7 +898,13 @@
     }
 
     function actualizarMarcadores(lista) {
-        if (estado.ubicacionesPintadas === lista) {
+        var anterior = estado.ubicacionesPintadas;
+        if (anterior === lista || (anterior?.length === lista.length && lista.every(function (item, indice) {
+            var previo = anterior[indice];
+            return item.id === previo.id && item.latitud === previo.latitud && item.longitud === previo.longitud
+                && item.nombre === previo.nombre && item.tipo === previo.tipo
+                && item.parroquia === previo.parroquia && item.estadoClave === previo.estadoClave;
+        }))) {
             estado.mapa.invalidateSize({ pan: false });
             return;
         }
@@ -873,19 +912,24 @@
         estado.ubicacionesPintadas = lista;
         estado.capaMarcadores.clearLayers();
         for (const item of lista.filter(mapas.tieneCoordenadas)) {
-            var contenido = crear('div', 'mapa__ficha-marcador');
-            contenido.append(
-                crear('strong', null, item.nombre),
-                crear('p', null, [item.tipoEtiqueta, item.parroquia].filter(Boolean).join(' · ')),
-                crear('p', null, item.estadoEtiqueta)
-            );
-            var ficha = crear('button', 'boton boton--secundario', 'Ver ficha');
-            ficha.type = 'button';
-            const marcador = mapas.marcador(item).bindPopup(contenido).addTo(estado.capaMarcadores);
-            ficha.addEventListener('click', () => abrirFicha(item, marcador.getElement()));
-            contenido.append(ficha, enlaceComoLlegar(item, 'boton boton--secundario'));
+            mapas.marcador(item).bindPopup(marcador => contenidoMarcador(item, marcador)).addTo(estado.capaMarcadores);
         }
         mapas.ajustar(estado.mapa, estado.capaMarcadores);
+    }
+
+    function contenidoMarcador(item, marcador) {
+        var contenido = crear('div', 'mapa__ficha-marcador');
+        var ficha = crear('button', 'boton boton--secundario', 'Ver ficha');
+        ficha.type = 'button';
+        ficha.addEventListener('click', () => abrirFicha(item, marcador.getElement()));
+        contenido.append(
+            crear('strong', null, item.nombre),
+            crear('p', null, [item.tipoEtiqueta, item.parroquia].filter(Boolean).join(' · ')),
+            crear('p', null, item.estadoEtiqueta),
+            ficha,
+            enlaceComoLlegar(item, 'boton boton--secundario')
+        );
+        return contenido;
     }
 
     function enlaceComoLlegar(ficha, clase) {

@@ -248,7 +248,7 @@
             <link rel="stylesheet" href="{{ asset('css/mapas.css') }}">
         @endpush
         @push('scripts')
-            <script src="{{ asset('js/mapas.js') }}" data-ruta-url="{{ config('mapas.ruta_url') }}" defer></script>
+            <script src="{{ asset('js/mapas.js') }}?v=2" data-ruta-url="{{ config('mapas.ruta_url') }}" defer></script>
             <script src="{{ asset('js/ubicacion-ficha.js') }}" defer></script>
         @endpush
     @endif

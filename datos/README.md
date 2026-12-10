@@ -77,6 +77,7 @@ El repositorio es público: el Excel real y los reportes con datos de contacto *
 
 ```bash
 php artisan db:seed
+php artisan db:seed --class=EstablecimientoSeeder
 php artisan test --filter=ImportacionCsvTest
 php artisan test --filter=ImportarEstablecimientosTest
 php artisan test --filter=NormalizadorFilasTest

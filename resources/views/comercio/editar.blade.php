@@ -134,7 +134,7 @@
     @endpush
 
     @push('scripts')
-        <script src="{{ asset('js/mapas.js') }}" defer></script>
-        <script src="{{ asset('js/ubicacion-comercio.js') }}?v=2" defer></script>
+        <script src="{{ asset('js/mapas.js') }}?v=2" defer></script>
+        <script src="{{ asset('js/ubicacion-comercio.js') }}?v=3" defer></script>
     @endpush
 </x-layout>

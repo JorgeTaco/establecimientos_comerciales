@@ -177,6 +177,7 @@ class BusquedaEstablecimientoController
         }
 
         $facetas = [];
+        $agrupaciones = [];
         foreach ($campos as $clave => $campo) {
             // Con un filtro activo, las alternativas de esa faceta se cuentan sin ese filtro.
             $candidatos = isset($filtros[$clave])
@@ -189,12 +190,12 @@ class BusquedaEstablecimientoController
                 continue;
             }
             if (in_array($clave, ['tipo', 'parroquia'], true)) {
-                // MySQL agrupa estas opciones con la misma intercalación que usa para filtrarlas.
-                $facetas[$clave] = Establecimiento::query()->whereKey($candidatos->modelKeys())
+                // La base agrupa cada campo con la misma intercalación que usa para filtrarlo.
+                $facetas[$clave] = [];
+                $agrupaciones[] = Establecimiento::query()->whereKey($candidatos->modelKeys())
                     ->where($campo, '<>', '')
-                    ->select($campo)->selectRaw('count(*) as cantidad')->groupBy($campo)->get()
-                    ->map(fn (Establecimiento $grupo) => ['valor' => $grupo->{$campo}, 'cantidad' => (int) $grupo->cantidad])
-                    ->values()->all();
+                    ->select($campo.' as valor')->selectRaw("'{$clave}' as faceta, count(*) as cantidad")
+                    ->groupBy($campo)->toBase();
 
                 continue;
             }
@@ -207,6 +208,11 @@ class BusquedaEstablecimientoController
                 ->countBy(fn ($valor) => is_bool($valor) ? (int) $valor : $valor)
                 ->map(fn (int $cantidad, string|int $valor) => ['valor' => (string) $valor, 'cantidad' => $cantidad])
                 ->values()->all();
+        }
+
+        [$tipos, $parroquias] = $agrupaciones;
+        foreach ($tipos->unionAll($parroquias)->get() as $grupo) {
+            $facetas[$grupo->faceta][] = ['valor' => $grupo->valor, 'cantidad' => (int) $grupo->cantidad];
         }
 
         return $facetas;

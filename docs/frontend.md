@@ -18,7 +18,7 @@ Blade sirve las pantallas y el JavaScript consume la [API de Laravel](backend.md
 
 La barra principal muestra el directorio y las secciones disponibles según el rol. En las demás pantallas, **Volver** lleva a la sección anterior de la ruta, incluso al abrir un enlace directo. Al regresar desde una ficha, la búsqueda y los filtros públicos se conservan si la ficha se abrió desde el directorio.
 
-El directorio distingue una base sin comercios, una búsqueda sin coincidencias y un fallo de carga. **Reintentar** consulta la API con los filtros actuales. La vista previa de GitHub Pages utiliza sus propios datos ficticios. Para probar el flujo completo con MySQL, carga los comercios de ejemplo con `php artisan db:seed`.
+El directorio distingue una base sin comercios, una búsqueda sin coincidencias y un fallo de carga. **Reintentar** consulta la API con los filtros actuales. La vista previa de GitHub Pages utiliza sus propios datos ficticios. Para probar el flujo completo con MySQL en una base personal, carga las categorías y cuentas con `php artisan db:seed` y luego los comercios de ejemplo con `php artisan db:seed --class=EstablecimientoSeeder`.
 
 Los filtros muestran cuántos resultados quedarán con cada opción. Se actualizan según el texto y los demás filtros activos. Una selección que llegue a cero sigue disponible para quitarla. Cuando no hay coincidencias, **Quitar filtros** limpia las selecciones y conserva el texto de búsqueda.
 

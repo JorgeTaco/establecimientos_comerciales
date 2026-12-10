@@ -10,7 +10,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             CategoriaSeeder::class,
-            EstablecimientoSeeder::class,
             UsuarioAccesoSeeder::class,
         ]);
     }
